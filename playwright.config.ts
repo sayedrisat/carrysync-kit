@@ -19,5 +19,10 @@ export default defineConfig({
       command: 'npm run preview:camera',
       url: 'http://127.0.0.1:5177/carrysync-kit/', reuseExistingServer: false,
     },
+    {
+      // Assembled GitHub Pages artifact: harness at /, apps at /field-ledger/ and /quiz-relay/.
+      command: 'npm run preview:pages',
+      url: 'http://127.0.0.1:5178/carrysync-kit/field-ledger/', reuseExistingServer: false,
+    },
   ],
 });

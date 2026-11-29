@@ -65,9 +65,15 @@ Both app start commands build core first. The separate camera harness starts wit
 
 FieldLedger: **Movements → Record movement → Confirm stock IN → QR Sync → select movement → Generate QR**. On a receiving FieldLedger device, paste Scanner text and **Review → Confirm import**, or use Start camera and confirm the detected QR. Editing manual text invalidates its preview and requires a fresh review. QuizRelay retains **Create sample event → Generate QR → Validate and import**; a FieldLedger payload is rejected with `WRONG_APPLICATION`.
 
-## Free HTTPS camera harness
+## Free HTTPS deployment: both apps and the camera harness
 
-Phone-test endpoint: **https://sayedrisat.github.io/carrysync-kit/**. The main-only Pages workflow publishes only the verified static camera harness, with relative same-origin JavaScript/WASM assets and a visible public source commit. Both teammate apps remain unchanged. See [deployment/redeployment](docs/https-deployment.md), [concise two-phone checklist](docs/phone-acceptance.md), and [blank evidence template](docs/templates/phone-test-evidence.md). Actual publication results are tracked by the Pages workflow; wait for **Ready for Offline Use** before disconnecting. See [Phase 4 offline behavior/update limits](docs/offline-pwa.md) and [user-reported Phase 3 phone evidence](docs/evidence/2026-11-03-user-reported-phase-3.md).
+| URL | What |
+| --- | --- |
+| **https://sayedrisat.github.io/carrysync-kit/field-ledger/** | FieldLedger offline PWA |
+| **https://sayedrisat.github.io/carrysync-kit/quiz-relay/** | QuizRelay offline PWA |
+| **https://sayedrisat.github.io/carrysync-kit/** | Camera/storage engineering harness (unchanged) |
+
+The main-only Pages workflow publishes the assembled, verified static site (`npm run build:pages` → `dist/pages`) with relative same-origin JavaScript/WASM assets and a visible public source commit (`build-info.json`). Each app has its own manifest, service-worker scope and integrity-checked precache, added at build time without changing app source; open it online once and wait until `document.documentElement.dataset.carrysyncOffline === 'ready'` before going offline. Test locally with `npm run build:pages && npm run preview:pages` (http://127.0.0.1:5178/carrysync-kit/). See [deployment/redeployment](docs/https-deployment.md), [concise two-phone checklist](docs/phone-acceptance.md), and [blank evidence template](docs/templates/phone-test-evidence.md). Actual publication results are tracked by the Pages workflow; wait for **Ready for Offline Use** before disconnecting. See [Phase 4 offline behavior/update limits](docs/offline-pwa.md) and [user-reported Phase 3 phone evidence](docs/evidence/2026-11-03-user-reported-phase-3.md).
 
 ## Checks
 
@@ -94,15 +100,15 @@ CI runs `npm ci`, `npm run check` and browser tests on PRs and pushes to `main` 
 
 | Implemented | Planned |
 | --- | --- |
-| Persistent FieldLedger inventory/dashboard/QR UI and a separate QuizRelay developer demo | Complete QuizRelay frontend and further UX work |
+| Persistent FieldLedger inventory/dashboard/QR/camera UI; persistent QuizRelay publish/QR/import-review UI | QuizRelay student answering, response QR, teacher results and camera scanner UI |
 | Strict event schemas plus `@carrysync/domain` inventory projections, quiz checks and local grading | Further domain/UI integration and policy refinements |
 | CarrySync v1, QR rendering, camera/manual review-confirm and FieldLedger scanner wiring | QuizRelay scanner UI integration and physical frontend acceptance |
 | 1,200 UTF-8 byte / 20 event envelope limits | Multipart QR and version migration, only if needed |
 | Sorted compatible event sets, duplicate detection, atomic conflict rejection | User-mediated conflict recovery |
-| Storage interface, memory reference adapter, optional Dexie adapter, durable UUID and persistent FieldLedger wiring | QuizRelay frontend wiring, future DB migrations and retention/quota policy |
-| Tests, CI, Kiro steering; harness manifest/Service Worker, complete precache and offline reload/reopen | Frontend PWA integration, device-specific installation/OS termination checks |
+| Storage interface, memory reference adapter, optional Dexie adapter, durable UUID, persistent wiring in both apps and a best-effort `navigator.storage.persist()` request | Future DB migrations and retention/quota policy |
+| Tests, CI, Kiro steering; harness and both app PWAs (manifest/Service Worker, complete precache, offline reload/reopen, offline app camera) deployed on HTTPS | In-app offline-readiness indicator, device-specific installation/OS termination checks |
 
-QuizRelay still uses a memory store and resets its demo events/session ID on refresh. FieldLedger now persists its events and UUID in `carrysync-v1` through the domain runtime; inventory and history are derived from those events. The old localStorage inventory mock is not the live app service. The camera harness preserves both app event sets, device UUID and chosen application across reloads and uses its cached shell offline after successful preparation. QR content is readable plaintext: review selected records, use pseudonymous IDs and never share secrets or personal data. Application IDs prevent accidental cross-app import, not forgery. Durable persistence is verified in the separate storage harness, and an integration snippet is documented for the teammate. No signatures, encryption or transport acknowledgments are provided. The user-reported Phase 3 physical results are distinguished from automated and future Phase 4 device results.
+Both apps persist their events and device UUID in `carrysync-v1` through the domain runtime (`openFieldLedger` / `openQuizRelay`); QuizRelay answer keys live in the separate private `carrysync-quiz-keys-v1` database. Inventory, history and quiz lists are derived from those events. The old localStorage inventory mock is not the live app service. The camera harness preserves both app event sets, device UUID and chosen application across reloads and uses its cached shell offline after successful preparation. QR content is readable plaintext: review selected records, use pseudonymous IDs and never share secrets or personal data. Application IDs prevent accidental cross-app import, not forgery. Durable persistence is verified in the separate storage harness, and an integration snippet is documented for the teammate. No signatures, encryption or transport acknowledgments are provided. The user-reported Phase 3 physical results are distinguished from automated and future Phase 4 device results.
 
 **Phase 3 ownership:** camera transport, harness, tests and handoff are Codex work. [Camera API](docs/camera-transport.md) · [Physical-phone acceptance (Phase 4 checks pending)](docs/phone-acceptance.md) · [Phase 3 execution](docs/phase-3-implementation.md). No teammate app source or genuine Kiro spec metadata changed.
 

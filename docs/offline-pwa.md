@@ -27,3 +27,33 @@ If a phone still shows the older Phase 3 page, reconnect and reload to obtain th
 Offline use requires one successful online preparation in the **same origin and browser profile** with storage retained. First-ever offline visits, private browsing restrictions, browser/OS eviction, cleared site data and storage quota denial cannot be guaranteed. A ready indication is a verified state at check time, not a promise that an OS will never evict data. Android/iOS installation and process termination behavior need actual phone acceptance. Application-level sync/export backups, future schema upgrades and teammate frontend PWA wiring remain separate work. No background sync, push or server data service is added.
 
 References informing lifecycle/update behavior: [Chrome Service Worker lifecycle](https://developer.chrome.com/docs/workbox/service-worker-lifecycle), [W3C lifecycle explainer](https://github.com/w3c/ServiceWorker/blob/main/explainer.md).
+
+## Both apps as offline PWAs (Claude Code, 2026-11-29)
+
+FieldLedger and QuizRelay are published as offline PWAs at `/carrysync-kit/field-ledger/` and `/carrysync-kit/quiz-relay/`, beside the unchanged harness at `/carrysync-kit/`. Everything is added **at build time** by lead-owned scripts; app source files are unchanged.
+
+| Step | Command / file | Result |
+| --- | --- | --- |
+| Build each app with a relative base | `npm run build --workspace=@carrysync/<app> -- --base ./` | Portable artifact for any subpath |
+| Add PWA pieces | `scripts/build-app-pwa.mjs <app>` | `manifest.webmanifest`, icons, `carrysync-offline.js`, `build-info.json`, injected `<link rel="manifest">` + readiness script |
+| Precache | `generateServiceWorker()` in `scripts/build-offline.mjs` | Same audited worker template as the harness, every file with SHA-256 integrity |
+| Verify | `scripts/build-app-pwa.mjs` | Relative asset paths only, allowed file names, no secrets, precache covers the artifact exactly |
+| Assemble | `scripts/assemble-pages.mjs` → `dist/pages` | Harness at `/`, apps in subdirectories |
+
+All of the above runs as `npm run build:pages`; `npm run preview:pages` serves it at http://127.0.0.1:5178/carrysync-kit/.
+
+**Scopes.** Each app registers `./sw.js` with scope `./`, so the most specific worker controls each app, and caches are named by scope path (`carrysync-camera-shell:/carrysync-kit/field-ledger/:<version>`), so no worker deletes another's cache. On a device that opened the harness first, the harness worker can control the app's very first page load; readiness only trusts the app's own `sw.js` and re-checks after the controller changes.
+
+**Readiness for the UI.** `carrysync-offline.js` renders nothing. It publishes the verified state for the app to display:
+
+```js
+document.documentElement.dataset.carrysyncOffline; // 'checking' | 'ready' | 'update-ready' | 'unavailable' | 'unsupported'
+window.addEventListener('carrysync:offline', (e) => console.log(e.detail.state));
+window.carrysyncOffline.check({ repair: true });   // for a "Retry offline setup" button
+```
+
+`ready` has the same meaning as the harness's **Ready for Offline Use**: an activated worker of this app controls the page, it matches this build's entry script, and every essential file is cached. Updates follow the harness lifecycle (no forced `skipWaiting`; `update-ready` means close all tabs of that app and reopen).
+
+**Storage.** `openFieldLedger()` / `openQuizRelay()` also start a best-effort `navigator.storage.persist()` request (`runtime.persistentStorage`) to reduce eviction of inactive sites (notably iOS Safari). It never blocks startup or throws; browsers may still decline, and Firefox may ask the user.
+
+**Verified** by `tests/apps-offline.spec.ts`, against the assembled site locally and against the live HTTPS deployment after each publish: per-app worker scope beside the harness, offline reload and tab reopen with records, cache unchanged while offline, closed browser profile reopened already offline, FieldLedger camera scan offline with the cached WASM decoder and review → confirm, and 404 for source/env/unknown paths. These are desktop Chrome results, not phone or OS-termination results.

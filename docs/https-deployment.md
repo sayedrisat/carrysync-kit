@@ -1,10 +1,10 @@
 # Free static HTTPS camera harness
 
-Canonical test URL: **https://sayedrisat.github.io/carrysync-kit/**. GitHub Pages is the selected free static host for this public repository; it uses existing authorized GitHub access, without a server, API keys, TLS private keys in source, or a paid hosting service. Publication/live verification is recorded in [the execution report](https-harness-validation.md).
+Canonical URLs: **https://sayedrisat.github.io/carrysync-kit/field-ledger/** (FieldLedger), **https://sayedrisat.github.io/carrysync-kit/quiz-relay/** (QuizRelay) and **https://sayedrisat.github.io/carrysync-kit/** (camera harness). GitHub Pages is the selected free static host for this public repository; it uses existing authorized GitHub access, without a server, API keys, TLS private keys in source, or a paid hosting service. Publication/live verification is recorded in [the execution report](https-harness-validation.md).
 
 ## What is published
 
-Only `packages/carrysync-camera/harness/dist/`, generated from the reviewed main commit. It contains the HTML, bundled JavaScript, lazy decoder chunk, reader WASM, decoder notices, `.nojekyll`, public `build-info.json`, versioned `sw.js`, a relative manifest and PNG icons. Teammate application sources, repository metadata, Node modules, environment files, cert/key files and source maps are not uploaded.
+Only `dist/pages/`, assembled by `npm run build:pages` from the reviewed main commit: the harness artifact at the root plus the FieldLedger and QuizRelay PWA artifacts in `field-ledger/` and `quiz-relay/` (see [offline-pwa.md](offline-pwa.md#both-apps-as-offline-pwas-claude-code-2026-11-29)). The harness part is unchanged: It contains the HTML, bundled JavaScript, lazy decoder chunk, reader WASM, decoder notices, `.nojekyll`, public `build-info.json`, versioned `sw.js`, a relative manifest and PNG icons. Teammate application sources, repository metadata, Node modules, environment files, cert/key files and source maps are not uploaded.
 
 Vite uses `base: './'`: the same artifact works at a site root or repository subpath. The real built files are tested under `/carrysync-kit/` using a minimal local static server with no Vite/HTML asset fallback. Browser tests verify JS, decoder WASM/MIME, notices, metadata and imports on that same origin. The CSP limits script/connect/media/image requests appropriately; there is no CDN dependency. Build metadata exposes only a full public source commit hash, never environment contents.
 
@@ -50,6 +50,8 @@ Verify the actual deployment rather than assuming an artifact upload means a liv
 ```bash
 curl --fail --head https://sayedrisat.github.io/carrysync-kit/
 curl --fail https://sayedrisat.github.io/carrysync-kit/build-info.json
+curl --fail https://sayedrisat.github.io/carrysync-kit/field-ledger/build-info.json
+curl --fail https://sayedrisat.github.io/carrysync-kit/quiz-relay/build-info.json
 CARRYSYNC_TEST_URL=https://sayedrisat.github.io/carrysync-kit/ npm run test:live
 ```
 

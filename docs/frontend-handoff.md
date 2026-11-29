@@ -1,6 +1,6 @@
 # Frontend handoff — FieldLedger aur QuizRelay
 
-CarrySync Kit ka goal simple hai: **same TypeScript SDK, do independent apps, QR ke through chhota structured data exchange**. Transfer ke time server, internet, Bluetooth pairing ya Wi-Fi ki zaroorat nahi honi chahiye. Abhi Day 1 developer demo hai; full inventory/classroom UI aur offline installation baad mein banenge.
+CarrySync Kit ka goal simple hai: **same TypeScript SDK, do independent apps, QR ke through chhota structured data exchange**. Transfer ke time server, internet, Bluetooth pairing ya Wi-Fi ki zaroorat nahi honi chahiye. _(Update 2026-11-29: dono apps ab persistent hain aur HTTPS par offline PWA ki tarah deploy hote hain; neeche latest section dekho.)_ Shuru mein yeh Day 1 developer demo tha.
 
 ## Kaun kya own karega?
 
@@ -62,7 +62,7 @@ apps/field-ledger/src/       apps/quiz-relay/src/
   App.tsx                     App.tsx
 ```
 
-`services/carrysync.ts` **real SDK adapter** hai, lekin storage abhi memory-only hai. Refresh se records clear ho jaate hain. `mocks/` ke services optional UI prototypes hain; woh sync engine nahi hain aur QR import/export implement nahi karte. Koi mock backend server nahi chahiye.
+_(Historical, Day 1.)_ `services/carrysync.ts` tab memory-only adapter tha; ab live apps `openFieldLedger()` / `openQuizRelay()` use karte hain (persistent). `mocks/` ke services optional UI prototypes hain; woh sync engine nahi hain aur QR import/export implement nahi karte. Koi mock backend server nahi chahiye.
 
 ## Implemented frontend contract
 
@@ -123,7 +123,7 @@ PR mein screens, implemented interactions, mock vs real behavior aur checked vie
 
 ## Phase 2 update — persistent adapter ready, UI files unchanged
 
-`@carrysync/indexeddb` ab implemented aur browser-tested hai. Existing app services abhi memory-only hain; unko is phase mein change nahi kiya gaya. Teammate app wiring `feature/frontend` par coordinate karega. Approved core branch se code available hone ke baad dependency manifest mein `"@carrysync/indexeddb": "0.1.0"` add karna, root se `npm install` karke lockfile coordinate karna; package registry par published nahi hai, workspace se resolve hoga.
+`@carrysync/indexeddb` ab implemented aur browser-tested hai. _(Historical: Phase 2 ke time app services memory-only the; ab dono apps persistent domain runtime use karte hain.)_ Teammate app wiring `feature/frontend` par coordinate karega. Approved core branch se code available hone ke baad dependency manifest mein `"@carrysync/indexeddb": "0.1.0"` add karna, root se `npm install` karke lockfile coordinate karna; package registry par published nahi hai, workspace se resolve hoga.
 
 App service ko async factory se initialize kar sakte ho; component ko loading/error state handle karna hoga:
 
@@ -307,3 +307,29 @@ The earlier developer-demo notes are historical for FieldLedger. The frontend br
 Manual previews retain their exact payload and are invalidated by text editing; a late preview result after editing/cancellation/camera import is discarded. Confirmation imports only the reviewed text. The integration tests cover both completed and pending preview substitution, real same-origin WASM camera decoding, duplicate-safe confirm and camera cleanup. Local full validation passed: 152 unit/property tests and 37 browser tests, zero final failures/skips. Remote checks/merge results are recorded in the PRs/Actions.
 
 Authorship: Saumya's frontend implementation is preserved. Codex contributes integration review, the previously supplied browser-test update, the narrow preview guard and new regression tests. Core, IndexedDB, camera and domain source APIs and genuine Kiro specs remain unchanged. The existing Pages workflow still uploads only the camera harness. FieldLedger frontend static hosting/PWA wiring and physical-phone UI acceptance remain separate work; harness offline results do not certify the frontend app.
+
+## Apps ab HTTPS par offline PWA hain (Claude Code, 2026-11-29)
+
+- **URLs:** https://sayedrisat.github.io/carrysync-kit/field-ledger/ aur https://sayedrisat.github.io/carrysync-kit/quiz-relay/ (`main` merge hote hi deploy). Harness `/carrysync-kit/` par wahi hai.
+- **App source mein kuch change nahi hua.** Manifest, icons, service worker aur readiness script build time par add hote hain (`npm run build:pages`). Locally test: `npm run build:pages && npm run preview:pages` → http://127.0.0.1:5178/carrysync-kit/field-ledger/.
+- **Tumhara kaam (UI):** user ko dikhana ki offline ke liye ready hai ya nahi. Example hook:
+
+```jsx
+import { useEffect, useState } from 'react';
+export function useOfflineStatus() {
+  const [state, setState] = useState(() => document.documentElement.dataset.carrysyncOffline ?? 'checking');
+  useEffect(() => {
+    const onChange = (event) => setState(event.detail.state);
+    window.addEventListener('carrysync:offline', onChange);
+    return () => window.removeEventListener('carrysync:offline', onChange);
+  }, []);
+  return state; // 'checking' | 'ready' | 'update-ready' | 'unavailable' | 'unsupported'
+}
+// 'ready' → "Ready for offline use ✓"; 'update-ready' → "Update ready: close all tabs and reopen";
+// 'unavailable' → "Offline setup incomplete" + Retry button: window.carrysyncOffline?.check({ repair: true })
+// Dev server (npm run dev:*) par service worker nahi hota, toh wahan state 'checking' hi rahega.
+```
+
+- `runtime.persistentStorage` (Promise<boolean>) batata hai ki browser ne data permanently rakhne ki permission di ya nahi. Optional hai, dikhana zaroori nahi.
+- Naye files/assets add karna safe hai: build unhe automatically precache karta hai. Bas `src` ke andar absolute `/...` URLs mat likhna. Vite imports use karo, taaki subpath par bhi kaam kare.
+
