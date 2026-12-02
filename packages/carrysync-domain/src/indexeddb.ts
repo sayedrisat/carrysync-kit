@@ -71,10 +71,28 @@ export class IndexedDbAnswerKeyStore implements AnswerKeyStore {
   }
 }
 
+/**
+ * Best-effort request that the browser keep this origin's IndexedDB data under storage pressure
+ * (notably Safari/iOS eviction of inactive sites). Resolves true when storage is (now) persistent,
+ * false when unsupported, denied or failing. Never throws and never blocks app startup.
+ */
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    const storage = typeof navigator === 'undefined' ? undefined : navigator.storage;
+    if (!storage?.persist) return false;
+    if (storage.persisted && await storage.persisted()) return true;
+    return await storage.persist();
+  } catch {
+    return false;
+  }
+}
+
 export interface FieldLedgerRuntime {
   service: FieldLedgerService;
   client: ReturnType<typeof createClient<'field-ledger'>>;
   deviceId: string;
+  /** Result of the best-effort persistent-storage request started on open. */
+  persistentStorage: Promise<boolean>;
   close(): void;
 }
 
@@ -83,6 +101,8 @@ export interface QuizRelayRuntime {
   client: ReturnType<typeof createClient<'quiz-relay'>>;
   deviceId: string;
   answerKeys: IndexedDbAnswerKeyStore;
+  /** Result of the best-effort persistent-storage request started on open. */
+  persistentStorage: Promise<boolean>;
   close(): void;
 }
 
@@ -93,7 +113,7 @@ export async function openFieldLedger(options: { dbName?: string; inventory?: In
     const deviceId = await getOrCreateDeviceId(db);
     const client = createClient('field-ledger', new IndexedDbEventStore(db), deviceId);
     const service = createFieldLedgerService(options.inventory ? { client, deviceId, inventory: options.inventory } : { client, deviceId });
-    return { service, client, deviceId, close: () => db.close() };
+    return { service, client, deviceId, persistentStorage: requestPersistentStorage(), close: () => db.close() };
   } catch (error) {
     db.close();
     throw error;
@@ -109,7 +129,7 @@ export async function openQuizRelay(options: { dbName?: string; answerKeyDbName?
     const client = createClient('quiz-relay', new IndexedDbEventStore(db), deviceId);
     const answerKeys = new IndexedDbAnswerKeyStore(keyDb);
     const service = createQuizRelayService({ client, deviceId, answerKeys });
-    return { service, client, deviceId, answerKeys, close: () => { db.close(); keyDb.close(); } };
+    return { service, client, deviceId, answerKeys, persistentStorage: requestPersistentStorage(), close: () => { db.close(); keyDb.close(); } };
   } catch (error) {
     db.close();
     keyDb.close();
