@@ -333,3 +333,19 @@ export function useOfflineStatus() {
 - `runtime.persistentStorage` (Promise<boolean>) batata hai ki browser ne data permanently rakhne ki permission di ya nahi. Optional hai, dikhana zaroori nahi.
 - Naye files/assets add karna safe hai: build unhe automatically precache karta hai. Bas `src` ke andar absolute `/...` URLs mat likhna. Vite imports use karo, taaki subpath par bhi kaam kare.
 
+## QuizRelay UI complete (Claude Code, 2026-12-02)
+
+Saumya ke dashboard, builder, import aur student components ke upar baaki flow jod diya gaya hai (lead ki request par):
+
+| Page | Kya karta hai | Files |
+| --- | --- | --- |
+| Scan & import | Camera ya pasted text → review → Confirm | `transfer/ImportPage.tsx`, `CameraImport.tsx`, `PayloadImport.tsx`, shared `ImportPreview.tsx` |
+| My quizzes | Student quiz answer karta hai, phir "Share my answers" QR | `student/StudentPage.tsx` + existing student components |
+| Results | Scores, har student ka row, question analytics | `result/*` |
+| QR dialog | Quiz aur answers dono ke liye ek hi dialog | `transfer/QrShareDialog.tsx`, `QRDisplay.tsx` |
+
+- `hooks/useQuizzes.ts` service kholta hai aur `onChange` par list refresh karta hai. Naye pages ko `service` aur `quizzes` props se do.
+- Errors hamesha `lib/errors.ts` (`errorText`, `publishErrorText`) se dikhao, raw `error.message` nahi.
+- Student ka naam QR mein nahi jaata. Student aur teacher dono ko same 8-character **student code** dikhta hai (`lib/student-code.ts`).
+- "Offline ready" badge dono apps ke header mein hai. FieldLedger ka purana hard-coded "Online" label hata diya gaya.
+- `dark:` classes ab `.app-shell.dark` follow karti hain, device setting nahi.

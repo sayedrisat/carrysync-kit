@@ -65,7 +65,7 @@ for (const file of files) {
   const text = await readFile(join(dist, file), 'utf8');
   assert.ok(!secrets.some((pattern) => pattern.test(text)), `${app}: credential-like content in ${file}`);
 }
-assert.ok(files.some((file) => file.endsWith('.wasm')) || app === 'quiz-relay', `${app}: camera decoder WASM missing from artifact.`);
+assert.ok(files.some((file) => file.endsWith('.wasm')), `${app}: camera decoder WASM missing from artifact.`);
 const worker = await readFile(join(dist, 'sw.js'), 'utf8');
 const precache = JSON.parse(worker.match(/const entries = (\[[^;]+\]);/)[1]);
 assert.deepEqual(precache.map(({ file }) => file), files.filter((file) => file !== 'sw.js').sort(), `${app}: precache does not cover the artifact exactly.`);

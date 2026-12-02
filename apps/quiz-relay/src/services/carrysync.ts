@@ -1,5 +1,17 @@
-import { openQuizRelay } from '@carrysync/domain/indexeddb';
+import { openQuizRelay } from "@carrysync/domain/indexeddb";
 
-let runtime;
+type Runtime = ReturnType<typeof openQuizRelay>;
+export type QuizRelayService = Awaited<Runtime>["service"];
 
-export const getQuizRelay = () => (runtime ??= openQuizRelay());
+// One persistent runtime per page, even when React StrictMode runs effects twice.
+let runtime: Runtime | undefined;
+
+export function getQuizRelay(): Runtime {
+  runtime ??= openQuizRelay().catch((error: unknown) => {
+    // Let a later attempt open the databases again instead of caching the failure.
+    runtime = undefined;
+    throw error;
+  });
+
+  return runtime;
+}

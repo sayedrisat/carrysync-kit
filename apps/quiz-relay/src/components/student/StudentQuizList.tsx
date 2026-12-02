@@ -1,14 +1,15 @@
-
 import type { QuizSummary } from "@carrysync/domain/quiz-relay";
 
 interface StudentQuizListProps {
   quizzes: QuizSummary[];
-  onStart: (quizId: string) => void;
+  submittedIds: ReadonlySet<string>;
+  onOpen: (quizId: string) => void;
 }
 
 export default function StudentQuizList({
   quizzes,
-  onStart,
+  submittedIds,
+  onOpen,
 }: StudentQuizListProps) {
   if (quizzes.length === 0) {
     return (
@@ -41,26 +42,30 @@ export default function StudentQuizList({
             </div>
 
             <span className="rounded-full bg-[var(--hover)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
-              {quiz.status === "ready" ? "Ready" : "Check status"}
+              {quiz.status !== "ready"
+                ? "Needs a new copy"
+                : submittedIds.has(quiz.quizId)
+                  ? "Submitted"
+                  : "Ready"}
             </span>
           </div>
 
-          <h3 className="text-lg font-semibold text-[var(--text)]">
+          <h3 className="break-words text-lg font-semibold text-[var(--text)]">
             {quiz.title}
           </h3>
 
           <p className="mt-2 text-sm text-[var(--muted)]">
-            {quiz.questionCount} questions
+            {quiz.questionCount} {quiz.questionCount === 1 ? "question" : "questions"}
           </p>
 
           <div className="mt-5 border-t border-[var(--border)] pt-4">
             <button
               type="button"
-              onClick={() => onStart(quiz.quizId)}
+              onClick={() => onOpen(quiz.quizId)}
               disabled={quiz.status !== "ready"}
               className="w-full rounded-xl bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Attempt Quiz →
+              {submittedIds.has(quiz.quizId) ? "View submission" : "Answer quiz"}
             </button>
           </div>
         </article>

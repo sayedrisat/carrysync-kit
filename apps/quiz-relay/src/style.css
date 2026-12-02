@@ -1,6 +1,9 @@
 
 @import "tailwindcss";
 
+/* dark: utilities follow the app theme, not the device setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   font-family: "DM Sans", sans-serif;
 
@@ -41,12 +44,6 @@ body {
   background: var(--background);
   color: var(--text);
   font-family: "DM Sans", sans-serif;
-}
-
-button,
-input,
-textarea {
-  font: inherit;
 }
 
 button {

@@ -347,7 +347,9 @@ test('QuizRelay: create quiz, decode QR, duplicate import and validation', async
     .getByRole('button', { name: 'Review import', exact: true })
     .click();
 
-  await expect(page.getByRole('status')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(
+    'This is not a valid CarrySync QR code.',
+  );
 
   await expect(
     page.getByRole('heading', {
@@ -454,9 +456,9 @@ test('independent FieldLedger devices review without writes, import once, retain
       .getByRole('button', { name: 'Review import', exact: true })
       .click();
 
-  await expect(b.getByRole('status')).toContainText(
-  'Payload belongs to another application.',
-);
+    await expect(b.getByRole('status')).toContainText(
+      'This QR code belongs to the other app.',
+    );
 
     await expect(b.getByTestId('quiz-count')).toHaveText('0');
 

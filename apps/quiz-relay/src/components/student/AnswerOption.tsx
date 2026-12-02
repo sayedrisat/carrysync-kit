@@ -1,4 +1,3 @@
-
 interface AnswerOptionProps {
   label: string;
   selected: boolean;
@@ -39,7 +38,7 @@ export default function AnswerOption({
           {selected ? "✓" : ""}
         </span>
 
-        <span className="font-medium text-[var(--text)]">
+        <span className="min-w-0 break-words font-medium text-[var(--text)]">
           {label}
         </span>
       </span>

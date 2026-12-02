@@ -44,7 +44,7 @@ All of the above runs as `npm run build:pages`; `npm run preview:pages` serves i
 
 **Scopes.** Each app registers `./sw.js` with scope `./`, so the most specific worker controls each app, and caches are named by scope path (`carrysync-camera-shell:/carrysync-kit/field-ledger/:<version>`), so no worker deletes another's cache. On a device that opened the harness first, the harness worker can control the app's very first page load; readiness only trusts the app's own `sw.js` and re-checks after the controller changes.
 
-**Readiness for the UI.** `carrysync-offline.js` renders nothing. It publishes the verified state for the app to display:
+**Readiness for the UI.** `carrysync-offline.js` renders nothing. It publishes the verified state, which both apps show as a header badge (`OfflineBadge.tsx`, `useOfflineStatus.ts`; hidden on the dev server):
 
 ```js
 document.documentElement.dataset.carrysyncOffline; // 'checking' | 'ready' | 'update-ready' | 'unavailable' | 'unsupported'
@@ -57,3 +57,5 @@ window.carrysyncOffline.check({ repair: true });   // for a "Retry offline setup
 **Storage.** `openFieldLedger()` / `openQuizRelay()` also start a best-effort `navigator.storage.persist()` request (`runtime.persistentStorage`) to reduce eviction of inactive sites (notably iOS Safari). It never blocks startup or throws; browsers may still decline, and Firefox may ask the user.
 
 **Verified** by `tests/apps-offline.spec.ts`, against the assembled site locally and against the live HTTPS deployment after each publish: per-app worker scope beside the harness, offline reload and tab reopen with records, cache unchanged while offline, closed browser profile reopened already offline, FieldLedger camera scan offline with the cached WASM decoder and review → confirm, and 404 for source/env/unknown paths. These are desktop Chrome results, not phone or OS-termination results.
+
+`tests/quiz-relay-classroom.spec.ts` runs the whole QuizRelay classroom loop on the same artifact with networking disabled on every device: publish → camera import → answer → response QR → grading, with a second phone-sized device using the pasted-text fallback.

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import {
-  ArrowRight,
+  BarChart3,
   CalendarDays,
   FileQuestion,
+  PencilLine,
   Users,
   QrCode,
 } from "lucide-react";
@@ -9,17 +11,28 @@ import {
 import type { TeacherQuizSummary } from "@carrysync/domain/quiz-relay";
 import EmptyState from "./EmptyState";
 
+const RECENT_LIMIT = 5;
+
+const actionButton =
+  "flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--soft-surface)] disabled:cursor-not-allowed disabled:opacity-40";
+
 interface RecentQuizzesProps {
   quizzes: TeacherQuizSummary[];
   onCreateQuiz: () => void;
+  onAnswer: (quizId: string) => void;
+  onShowResults: (quizId: string) => void;
   onShowQr: (quizId: string, title: string) => void;
 }
 
 export default function RecentQuizzes({
   quizzes,
   onCreateQuiz,
+  onAnswer,
+  onShowResults,
   onShowQr,
 }: RecentQuizzesProps) {
+  const [showAll, setShowAll] = useState(false);
+
   if (quizzes.length === 0) {
     return <EmptyState onCreateQuiz={onCreateQuiz} />;
   }
@@ -42,7 +55,7 @@ export default function RecentQuizzes({
       </div>
 
       <div className="divide-y divide-[var(--border)]">
-        {quizzes.slice(0, 5).map((quiz) => (
+        {(showAll ? quizzes : quizzes.slice(0, RECENT_LIMIT)).map((quiz) => (
           <article
             key={quiz.quizId}
             className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[var(--hover)] sm:flex-row sm:items-center sm:justify-between sm:px-6"
@@ -58,11 +71,13 @@ export default function RecentQuizzes({
                 </h3>
 
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
-                  <span>{quiz.questionCount} questions</span>
+                  <span>
+                    {quiz.questionCount} {quiz.questionCount === 1 ? "question" : "questions"}
+                  </span>
 
                   <span className="flex items-center gap-1">
                     <Users size={12} />
-                    {quiz.participantCount} participants
+                    {quiz.participantCount} {quiz.participantCount === 1 ? "participant" : "participants"}
                   </span>
 
                   <span className="flex items-center gap-1">
@@ -95,20 +110,47 @@ export default function RecentQuizzes({
                 onClick={() => onShowQr(quiz.quizId, quiz.title)}
                 disabled={quiz.status !== "ready"}
                 title="Show quiz QR code"
-                className="flex h-9 items-center gap-2 rounded-lg border border-[var(--border)] px-3 text-xs font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--soft-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+                className={actionButton}
               >
                 <QrCode size={16} />
                 <span>QR Code</span>
               </button>
 
-              <ArrowRight
-                size={17}
-                className="text-[var(--muted)]"
-              />
+              {quiz.publishedByThisDevice ? (
+                <button
+                  type="button"
+                  onClick={() => onShowResults(quiz.quizId)}
+                  disabled={quiz.status !== "ready"}
+                  className={actionButton}
+                >
+                  <BarChart3 size={16} />
+                  <span>Results</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onAnswer(quiz.quizId)}
+                  disabled={quiz.status !== "ready"}
+                  className={actionButton}
+                >
+                  <PencilLine size={16} />
+                  <span>Answer</span>
+                </button>
+              )}
             </div>
           </article>
         ))}
       </div>
+
+      {quizzes.length > RECENT_LIMIT && (
+        <button
+          type="button"
+          onClick={() => setShowAll((value) => !value)}
+          className="w-full border-t border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--hover)]"
+        >
+          {showAll ? "Show fewer" : `Show all ${quizzes.length} quizzes`}
+        </button>
+      )}
     </section>
   );
 }

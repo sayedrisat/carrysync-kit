@@ -15,11 +15,11 @@ export default function PageHeader({
   return (
     <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-[#29243A] sm:text-3xl">
+        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
           {title}
         </h2>
 
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#89849B]">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
           {description}
         </p>
       </div>

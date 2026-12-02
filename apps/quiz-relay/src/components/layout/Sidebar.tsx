@@ -1,7 +1,15 @@
 
-import { BookOpen, LayoutDashboard, PlusCircle, X } from "lucide-react";
+import {
+  BarChart3,
+  BookOpen,
+  LayoutDashboard,
+  PencilLine,
+  PlusCircle,
+  ScanLine,
+  X,
+} from "lucide-react";
 
-type Page = "dashboard" | "create" ;
+export type Page = "dashboard" | "create" | "import" | "student" | "results";
 
 interface SidebarProps {
   activePage: Page;
@@ -20,6 +28,21 @@ const navigationItems = [
     id: "create" as const,
     label: "Create a quiz",
     icon: PlusCircle,
+  },
+  {
+    id: "import" as const,
+    label: "Scan & import",
+    icon: ScanLine,
+  },
+  {
+    id: "student" as const,
+    label: "My quizzes",
+    icon: PencilLine,
+  },
+  {
+    id: "results" as const,
+    label: "Results",
+    icon: BarChart3,
   },
 ];
 

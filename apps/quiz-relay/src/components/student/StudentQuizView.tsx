@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import type {
   StudentQuiz,
@@ -26,9 +25,7 @@ export default function StudentQuizView({
   const answeredCount = Object.keys(choices).length;
   const progress = (answeredCount / totalQuestions) * 100;
 
-  if (!question) {
-  return null;
-}
+  if (!question) return null;
 
   const selectOption = (optionIndex: number) => {
     setChoices((previous) => ({
@@ -49,15 +46,13 @@ export default function StudentQuizView({
     await onSubmit(choices);
   };
 
-  if (!question) return null;
-
   return (
     <section className="mx-auto w-full max-w-3xl">
       <div className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm text-[var(--muted)]">Attempting quiz</p>
-            <h2 className="mt-1 text-xl font-bold text-[var(--text)]">
+          <div className="min-w-0">
+            <p className="text-sm text-[var(--muted)]">Answering</p>
+            <h2 className="mt-1 break-words text-xl font-bold text-[var(--text)]">
               {quiz.title}
             </h2>
           </div>
@@ -86,7 +81,7 @@ export default function StudentQuizView({
           </span>
         </div>
 
-        <h3 className="mb-7 text-xl font-semibold leading-relaxed text-[var(--text)] sm:text-2xl">
+        <h3 className="mb-7 break-words text-xl font-semibold leading-relaxed text-[var(--text)] sm:text-2xl">
           {question.prompt}
         </h3>
 
@@ -125,10 +120,10 @@ export default function StudentQuizView({
             <button
               type="button"
               disabled={answeredCount !== totalQuestions || busy}
-              onClick={handleSubmit}
+              onClick={() => void handleSubmit()}
               className="rounded-xl bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy ? "Submitting..." : "Submit Quiz ✓"}
+              {busy ? "Submitting..." : "Submit answers"}
             </button>
           )}
         </div>

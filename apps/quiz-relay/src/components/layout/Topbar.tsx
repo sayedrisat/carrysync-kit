@@ -1,5 +1,7 @@
 
-import { Menu, Plus, WifiOff } from "lucide-react";
+import { Menu, Plus } from "lucide-react";
+
+import OfflineBadge from "./OfflineBadge";
 
 interface TopbarProps {
   title: string;
@@ -13,9 +15,9 @@ export default function Topbar({
   onCreateQuiz,
 }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-30 flex min-h-20 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface)]/90 px-5 backdrop-blur-md sm:px-8">
+    <header className="sticky top-0 z-30 flex min-h-20 items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)]/90 px-5 backdrop-blur-md sm:px-8">
       {/* Page title */}
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onMenuClick}
@@ -25,35 +27,27 @@ export default function Topbar({
           <Menu size={21} />
         </button>
 
-        <div>
-
-          <h1 className="mt-1 text-lg font-extrabold tracking-tight text-[var(--text)] sm:text-xl">
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-extrabold tracking-tight text-[var(--text)] sm:text-xl">
             {title}
           </h1>
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-3">
-        {/* Offline indicator */}
-        <div className="hidden items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--soft-surface)] px-3 py-2 sm:flex">
-          <WifiOff size={14} className="text-[var(--primary)]" />
-
-          <span className="text-xs font-semibold text-[var(--text)]">
-            Offline-first
-          </span>
-        </div>
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <OfflineBadge />
 
         {/* Create quiz button */}
         <button
           type="button"
           onClick={onCreateQuiz}
+          aria-label="Create quiz"
           className="flex items-center gap-2 rounded-xl bg-[var(--primary)] px-3 py-2.5 text-sm font-bold text-[#ecffb6] shadow-sm transition-all duration-200 hover:brightness-110 active:scale-95 sm:px-4"
         >
           <Plus size={17} strokeWidth={2.5} />
 
           <span className="hidden sm:inline">Create quiz</span>
-          <span className="sm:hidden">Create</span>
         </button>
       </div>
     </header>

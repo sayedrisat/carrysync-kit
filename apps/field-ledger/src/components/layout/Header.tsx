@@ -1,12 +1,13 @@
 
-import { Moon, Sun, Wifi, WifiOff } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
+
+import OfflineBadge from "./OfflineBadge";
 
 interface HeaderProps {
   title: string;
   description: string;
   darkMode: boolean;
   toggleTheme: () => void;
-  isOnline?: boolean;
 }
 
 export default function Header({
@@ -14,7 +15,6 @@ export default function Header({
   description,
   darkMode,
   toggleTheme,
-  isOnline = true,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/85 px-4 py-4 backdrop-blur-xl transition-all duration-500 sm:px-6 lg:px-10">
@@ -31,22 +31,7 @@ export default function Header({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          {/* Online status */}
-          <div
-            className={`hidden items-center gap-2 rounded-full px-3 py-2 text-[10px] font-bold transition-all duration-300 sm:flex ${
-              isOnline
-                ? "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300"
-                : "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-            }`}
-          >
-            {isOnline ? (
-              <Wifi size={14} className="animate-pulse" />
-            ) : (
-              <WifiOff size={14} />
-            )}
-
-            {isOnline ? "Online" : "Offline"}
-          </div>
+          <OfflineBadge />
 
           {/* Theme toggle */}
           <button
