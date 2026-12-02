@@ -1,29 +1,15 @@
-
 import type { ReactNode } from "react";
 
 interface PageHeaderProps {
-  title: string;
-  description: string;
+  description: ReactNode;
   action?: ReactNode;
 }
 
-export default function PageHeader({
-  title,
-  description,
-  action,
-}: PageHeaderProps) {
+/** The page title is in the top bar; this says what to do here. */
+export default function PageHeader({ description, action }: PageHeaderProps) {
   return (
-    <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl">
-          {title}
-        </h2>
-
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
-          {description}
-        </p>
-      </div>
-
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <p className="max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">{description}</p>
       {action && <div className="shrink-0">{action}</div>}
     </div>
   );

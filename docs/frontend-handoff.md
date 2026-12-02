@@ -349,3 +349,16 @@ Saumya ke dashboard, builder, import aur student components ke upar baaki flow j
 - Student ka naam QR mein nahi jaata. Student aur teacher dono ko same 8-character **student code** dikhta hai (`lib/student-code.ts`).
 - "Offline ready" badge dono apps ke header mein hai. FieldLedger ka purana hard-coded "Online" label hata diya gaya.
 - `dark:` classes ab `.app-shell.dark` follow karti hain, device setting nahi.
+
+## Notun UI (Claude Code, 2026-12-03)
+
+Dono apps `apps/shared/` use karte hain; rang har app ki apni `style.css` mein hain (FieldLedger teal + lime, QuizRelay violet + orange).
+
+| File | Kya hai |
+| --- | --- |
+| `icon-art.ts`, `icons.tsx` | Apna icon set, QR modules se bana (10 x 10 grid). Naya icon: `icon-art.ts` mein 10 rows add karo. `lucide-react` hata diya gaya. |
+| `ui.css` | Fonts (bundled, offline), buttons (`btn-primary`, `btn-spark`, `btn-quiet`), `field`, animations. `prefers-reduced-motion` respect hota hai. |
+| `motion.tsx` | `RollingNumber`, `ModuleMeter`, `QrReveal`, `Viewfinder`, `Sheet`, `Toast`, `Loader` |
+| `TabBar.tsx` | Phone par bottom tabs, desktop par sidebar |
+
+`.app-shell * { transition-property: ... }` jaisa rule dobara mat likhna: wahi rule pehle saari Tailwind transitions band kar raha tha.

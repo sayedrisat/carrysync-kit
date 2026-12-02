@@ -1,8 +1,15 @@
+import { AlertTriangle, Check, QrCode } from "../../../../../../shared/icons";
 
 interface TransferStatusProps {
   message: string;
   type?: "success" | "error" | "info";
 }
+
+const look = {
+  success: { className: "bg-[var(--in-soft)] text-[var(--in)]", icon: Check },
+  error: { className: "shake bg-[var(--out-soft)] text-[var(--out)]", icon: AlertTriangle },
+  info: { className: "bg-[var(--soft-surface)] text-[var(--text)]", icon: QrCode },
+};
 
 export default function TransferStatus({
   message,
@@ -10,19 +17,17 @@ export default function TransferStatus({
 }: TransferStatusProps) {
   if (!message) return null;
 
-  const styles = {
-    success: "border-green-500/30 bg-green-500/10 text-green-600",
-    error: "border-red-500/30 bg-red-500/10 text-red-500",
-    info: "border-blue-500/30 bg-blue-500/10 text-blue-500",
-  };
+  const { className, icon: Icon } = look[type];
 
   return (
     <p
+      key={message}
       role="status"
       aria-live="polite"
-      className={`rounded-xl border p-3 text-sm font-medium ${styles[type]}`}
+      className={`swap-in flex items-center gap-3 rounded-2xl p-4 text-[15px] font-semibold ${className}`}
     >
-      {message}
+      <Icon size={20} />
+      <span>{message}</span>
     </p>
   );
 }

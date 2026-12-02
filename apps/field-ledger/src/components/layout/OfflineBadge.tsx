@@ -1,4 +1,4 @@
-import { CheckCircle2, CloudOff, LoaderCircle, RefreshCw } from "lucide-react";
+import { CheckCircle2, CloudOff, LoaderCircle, RefreshCw } from "../../../../shared/icons";
 
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 
@@ -18,7 +18,7 @@ export default function OfflineBadge() {
         type="button"
         onClick={() => void window.carrysyncOffline?.check({ repair: true })}
         title="Offline setup is incomplete. Connect to the internet and retry. Your saved data is safe."
-        className={`${base} bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300`}
+        className={`${base} bg-[var(--warn-soft)] text-[var(--warn)]`}
       >
         <RefreshCw size={14} />
         Retry offline setup
@@ -36,7 +36,7 @@ export default function OfflineBadge() {
             ? "A new version is saved. Close every FieldLedger tab and open it again to use it."
             : "FieldLedger is saved on this device and works without internet."
         }
-        className={`${base} bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300`}
+        className={`${base} bg-[var(--in-soft)] text-[var(--in)]`}
       >
         {updating ? <RefreshCw size={14} /> : <CheckCircle2 size={14} />}
         {updating ? "Reopen to update" : "Offline ready"}

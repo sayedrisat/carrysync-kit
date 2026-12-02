@@ -1,0 +1,225 @@
+/* Shared look and motion for both apps. Each app sets its own colours in its style.css. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("./fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("./fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Jersey 15";
+  src: url("./fonts/jersey-15-latin-400-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  size-adjust: 122%;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "DM Sans", system-ui, "Noto Sans Bengali", sans-serif;
+  --font-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+  --font-module: "Jersey 15", "Bricolage Grotesque", system-ui, sans-serif;
+}
+
+:root {
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+
+  :focus-visible { outline: 3px solid var(--spark-deep); outline-offset: 2px; }
+
+  /* Everything you can press gives way under the finger. */
+  button:not(:disabled) { transition: transform 120ms var(--ease-smooth-out), background-color 150ms, border-color 150ms, color 150ms, box-shadow 120ms, opacity 150ms; }
+  button:not(:disabled):active { transform: scale(0.97); }
+}
+
+@layer components {
+  /* Sideways entrances must not make the page wider while they run. */
+  .app-shell { overflow-x: clip; }
+
+  /* ---------- Buttons: a solid block with an edge, pressed down on tap ---------- */
+  .btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: 0 4px 0 var(--primary-edge);
+    --icon-accent: var(--primary-accent);
+    --icon-accent-opacity: 1;
+  }
+  .btn-spark {
+    background: var(--spark);
+    color: var(--on-spark);
+    box-shadow: 0 4px 0 var(--spark-deep);
+    --icon-accent: currentColor;
+    --icon-accent-opacity: 0.5;
+  }
+  .btn-quiet {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 0 0 1.5px var(--border), 0 4px 0 var(--border);
+  }
+  .btn-night {
+    background: transparent;
+    color: var(--on-night);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--on-night) 35%, transparent);
+  }
+  .btn-primary:disabled, .btn-spark:disabled, .btn-quiet:disabled { opacity: 0.45; box-shadow: none; }
+  .btn-primary:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 var(--primary-edge); }
+  .btn-spark:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 var(--spark-deep); }
+  .btn-quiet:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 1.5px var(--border), 0 0 0 var(--border); }
+  @media (hover: hover) {
+    .btn-primary:not(:disabled):hover { background: var(--primary-hover); }
+    .btn-spark:not(:disabled):hover { filter: brightness(1.06); }
+    .btn-quiet:not(:disabled):hover { background: var(--hover); }
+    .btn-night:not(:disabled):hover { background: color-mix(in srgb, var(--on-night) 12%, transparent); }
+  }
+
+  /* ---------- Form fields ---------- */
+  .field {
+    width: 100%;
+    min-height: 48px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    padding-block: 10px;
+    padding-inline: 14px;
+    font-size: 16px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .field::placeholder { color: var(--muted); }
+  .field:focus { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spark) 45%, transparent); }
+
+  .no-spinner { appearance: textfield; }
+  .no-spinner::-webkit-inner-spin-button, .no-spinner::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+  /* ---------- Icons ---------- */
+  .cs-icon { flex-shrink: 0; overflow: visible; }
+  .cs-icon-accent { fill: var(--icon-accent, currentColor); opacity: var(--icon-accent-opacity, 0.5); transition: transform 200ms var(--ease-pop); }
+  @media (hover: hover) { :is(button, a, .group):hover .cs-icon-accent { transform: translate(0, -0.6px); } }
+  button:active .cs-icon-accent { transform: translate(0, 0.4px); }
+
+  .cs-assemble { --icon-accent: var(--spark-deep); --icon-accent-opacity: 1; overflow: visible; }
+  .cs-assemble rect { transform-box: fill-box; transform-origin: center; animation: cs-module-in 420ms var(--ease-pop) backwards; }
+
+  /* A tile that holds an icon next to a heading or a row. */
+  .icon-tile { display: grid; place-items: center; flex-shrink: 0; border-radius: 12px; background: var(--soft-surface); color: var(--primary); --icon-accent: var(--spark-deep); --icon-accent-opacity: 1; }
+
+  /* ---------- Night panel: the one loud surface on a page ---------- */
+  .night {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--night);
+    color: var(--on-night);
+    --icon-accent: var(--spark);
+    --icon-accent-opacity: 1;
+  }
+  /* QR-like modules that twinkle in the corner. Purely decorative. */
+  .night-modules { position: absolute; z-index: -1; inset: 0 0 auto auto; display: grid; grid-template-columns: repeat(9, 15px); gap: 3px; padding: 16px; opacity: 0.9; mask-image: linear-gradient(225deg, #000 18%, transparent 62%); }
+  .night-modules i { width: 15px; height: 15px; border-radius: 2.5px; background: color-mix(in srgb, var(--spark) 22%, transparent); animation: cs-twinkle 4.8s ease-in-out infinite; }
+  .night-modules i.off { background: color-mix(in srgb, var(--on-night) 6%, transparent); animation: none; }
+
+  /* ---------- Numbers ---------- */
+  .digits { display: inline-flex; font-variant-numeric: tabular-nums; }
+  .digits > span { display: inline-block; white-space: pre; animation: cs-digit-in 460ms var(--ease-pop) backwards; animation-delay: calc(var(--i) * 45ms); }
+
+  /* ---------- Module meter: an amount shown as blocks ---------- */
+  .meter { display: flex; gap: 3px; }
+  .meter i { flex: 1; min-width: 4px; height: 12px; border-radius: 2.5px; background: var(--meter-off, var(--hover)); }
+  .meter i.on { background: var(--meter-on, var(--primary)); animation: cs-module-in 340ms var(--ease-pop) backwards; animation-delay: calc(var(--i) * 28ms + 120ms); }
+
+  /* ---------- Page and list entrances ---------- */
+  .stagger > * { animation: cs-rise 460ms var(--ease-smooth-out) backwards; }
+  .stagger > :nth-child(2) { animation-delay: 50ms; }
+  .stagger > :nth-child(3) { animation-delay: 100ms; }
+  .stagger > :nth-child(4) { animation-delay: 150ms; }
+  .stagger > :nth-child(5) { animation-delay: 190ms; }
+  .stagger > :nth-child(6) { animation-delay: 225ms; }
+  .stagger > :nth-child(n + 7) { animation-delay: 250ms; }
+  .swap-in { animation: cs-swap 260ms var(--ease-smooth-out) backwards; }
+
+  /* ---------- Sheet (bottom sheet on phones, dialog on larger screens) ---------- */
+  .sheet-backdrop { animation: cs-dim 220ms ease-out backwards; }
+  .sheet-panel { animation: cs-sheet-up 380ms var(--ease-smooth-out) backwards; }
+  .sheet-closing { opacity: 0; transition: opacity 160ms ease-in; pointer-events: none; }
+  .sheet-closing .sheet-panel { transform: translateY(24px); transition: transform 160ms ease-in; }
+  @media (min-width: 640px) {
+    .sheet-panel { animation-name: cs-dialog-in; }
+    .sheet-closing .sheet-panel { transform: scale(0.97); }
+  }
+
+  /* ---------- Toast ---------- */
+  .toast { animation: cs-toast 420ms var(--ease-pop) backwards; }
+  .toast-leaving { opacity: 0; transform: translateY(10px); transition: opacity 250ms, transform 250ms; }
+
+  /* ---------- QR reveal: the code assembles module by module ---------- */
+  .qr-reveal { position: relative; }
+  .qr-reveal-cover { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(14, 1fr); pointer-events: none; }
+  .qr-reveal-cover i { background: #fff; margin: -0.5px; opacity: 0; animation: cs-uncover 160ms linear backwards; }
+
+  /* ---------- Camera viewfinder ---------- */
+  .viewfinder { position: relative; overflow: hidden; border-radius: 18px; background: #08110f; }
+  .viewfinder-frame { position: absolute; inset: 0; margin: auto; width: min(72%, 300px); aspect-ratio: 1; max-height: 84%; pointer-events: none; color: var(--spark); }
+  .viewfinder-frame i { position: absolute; width: 22%; aspect-ratio: 1; border: 6px solid currentColor; animation: cs-aim 1.8s ease-in-out infinite; }
+  .viewfinder-frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; --aim: 5px, 5px; }
+  .viewfinder-frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; --aim: -5px, 5px; }
+  .viewfinder-frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; --aim: 5px, -5px; }
+  .viewfinder-frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; --aim: -5px, -5px; }
+  .viewfinder-frame b { position: absolute; inset: 4% 6% auto; height: 6px; background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 10px); animation: cs-sweep 2.2s ease-in-out infinite alternate; }
+
+  /* ---------- Module loader ---------- */
+  .loader { display: inline-grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 34px; }
+  .loader i { aspect-ratio: 1; border-radius: 2px; background: var(--primary); animation: cs-pulse 1.1s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+
+  /* ---------- Phone tab bar ---------- */
+  .tabbar { padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar-marker { position: absolute; top: -1px; left: 0; width: 20%; height: 4px; display: flex; justify-content: center; gap: 3px; transform: translateX(calc(var(--tab) * 100%)); transition: transform 360ms var(--ease-pop); }
+  .tabbar-marker i { width: 9px; height: 4px; background: var(--primary); }
+  .tabbar-marker i:nth-child(2) { background: var(--spark-deep); }
+}
+
+@keyframes cs-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes cs-dim { from { background-color: transparent; } }
+@keyframes cs-swap { from { opacity: 0; transform: translateX(18px); } }
+@keyframes cs-module-in { from { opacity: 0; transform: scale(0) translateY(-60%); } }
+@keyframes cs-digit-in { from { opacity: 0; transform: translateY(-0.5em); } }
+@keyframes cs-sheet-up { from { transform: translateY(100%); } }
+@keyframes cs-dialog-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes cs-toast { from { opacity: 0; transform: translateY(24px) scale(0.94); } }
+@keyframes cs-uncover { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cs-twinkle { 50% { opacity: 0.25; } }
+@keyframes cs-aim { 50% { transform: translate(var(--aim)); } }
+@keyframes cs-sweep { to { top: 93%; } }
+@keyframes cs-pulse { 0%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+@keyframes cs-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.shake { animation: cs-shake 320ms ease-in-out; }
+
+/* Colours cross-fade only while the theme is being switched. */
+.theme-switching, .theme-switching * { transition: background-color 300ms, border-color 300ms, color 300ms, fill 300ms !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

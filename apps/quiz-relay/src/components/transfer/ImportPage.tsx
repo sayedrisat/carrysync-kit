@@ -3,7 +3,6 @@ import type { QuizImportPreview } from "@carrysync/domain/quiz-relay";
 
 import type { QuizRelayService } from "../../services/carrysync";
 import type { Page } from "../layout/Sidebar";
-import PageHeader from "../layout/PageHeader";
 import CameraImport from "./CameraImport";
 import PayloadImport from "./PayloadImport";
 
@@ -16,23 +15,18 @@ export default function ImportPage({ service, onNavigate }: ImportPageProps) {
   const [imported, setImported] = useState<QuizImportPreview | null>(null);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <PageHeader
-        title="Scan and import"
-        description="Receive a quiz or collect student answers. You review every code before it is saved."
-      />
-
+    <div className="stagger mx-auto w-full max-w-2xl space-y-5">
       <CameraImport service={service} onImported={setImported} />
 
       {imported && (imported.newQuizCount > 0 || imported.newResponseCount > 0) && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--soft-surface)] p-4">
-          <p className="text-sm font-semibold text-[var(--text)]">Import saved. What next?</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-[var(--soft-surface)] p-4">
+          <p className="text-[15px] font-semibold">Saved. What next?</p>
 
           {imported.newQuizCount > 0 && (
             <button
               type="button"
               onClick={() => onNavigate("student")}
-              className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-bold text-[#ecffb6] hover:brightness-110"
+              className="btn-primary rounded-xl px-4 py-3 text-[15px] font-bold"
             >
               Open my quizzes
             </button>
@@ -42,7 +36,7 @@ export default function ImportPage({ service, onNavigate }: ImportPageProps) {
             <button
               type="button"
               onClick={() => onNavigate("results")}
-              className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-sm font-bold text-[#ecffb6] hover:brightness-110"
+              className="btn-primary rounded-xl px-4 py-3 text-[15px] font-bold"
             >
               View results
             </button>

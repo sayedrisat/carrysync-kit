@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
+import { Loader, Toast, type ToastMessage } from "../../shared/motion";
 import DashboardOverview from "./components/dashboard/DashboardOverview";
-import PageHeader from "./components/layout/PageHeader";
 import Sidebar, { type Page } from "./components/layout/Sidebar";
 import Topbar from "./components/layout/Topbar";
 import type { BuilderQuestion } from "./components/quiz-builder/QuestionCard";
@@ -9,15 +9,14 @@ import QuizForm from "./components/quiz-builder/QuizForm";
 import ResultsPage from "./components/result/ResultsPage";
 import StudentPage from "./components/student/StudentPage";
 import ImportPage from "./components/transfer/ImportPage";
-import PayloadImport from "./components/transfer/PayloadImport";
 import QrShareDialog, { type ShareRequest } from "./components/transfer/QrShareDialog";
 import { useQuizzes } from "./hooks/useQuizzes";
 import { publishErrorText } from "./lib/errors";
 
 const pageTitles: Record<Page, string> = {
   dashboard: "Dashboard",
-  create: "Quiz builder",
-  import: "Import",
+  create: "New quiz",
+  import: "Scan",
   student: "My quizzes",
   results: "Results",
 };
@@ -31,7 +30,6 @@ const createQuestion = (): BuilderQuestion => ({
 export default function App() {
   const { service, quizzes, error, retry } = useQuizzes();
 
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   // `visit` remounts a page on every navigation, so it always opens fresh.
   const [route, setRoute] = useState<{ page: Page; quizId: string | null; visit: number }>({
     page: "dashboard",
@@ -45,10 +43,12 @@ export default function App() {
   const [busy, setBusy] = useState(false);
 
   const [share, setShare] = useState<ShareRequest | null>(null);
+  const closeShare = useCallback(() => setShare(null), []);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
 
   function navigateTo(page: Page, quizId: string | null = null) {
     setRoute((previous) => ({ page, quizId, visit: previous.visit + 1 }));
-    setSidebarOpen(false);
     window.scrollTo({ top: 0 });
   }
 
@@ -59,10 +59,11 @@ export default function App() {
     setStatus("");
 
     try {
-      await service.publishQuiz({ title, questions });
+      const { quiz } = await service.publishQuiz({ title, questions });
       setTitle("");
       setQuestions([createQuestion()]);
       navigateTo("dashboard");
+      setToast({ id: Date.now(), icon: "Check", title: `${quiz.title} is published`, detail: "Open its QR code to share it." });
     } catch (cause) {
       setStatus(publishErrorText(cause));
     } finally {
@@ -73,25 +74,26 @@ export default function App() {
   function renderPage() {
     if (!service) {
       return error ? (
-        <div role="alert" className="rounded-xl bg-red-100 p-5 text-sm text-red-700">
+        <div role="alert" className="rounded-2xl bg-[var(--bad-soft)] p-5 text-[15px] font-medium text-[var(--bad)]">
           <p>{error}</p>
           <button
             type="button"
             onClick={retry}
-            className="mt-3 rounded-lg border border-red-300 px-4 py-2 font-semibold"
+            className="btn-quiet mt-4 rounded-xl px-4 py-2.5 font-bold"
           >
             Try again
           </button>
         </div>
       ) : (
-        <p className="py-16 text-center text-sm text-[var(--muted)]">Loading QuizRelay...</p>
+        <div className="grid min-h-[320px] place-items-center">
+          <Loader label="Opening your quizzes" />
+        </div>
       );
     }
 
     switch (route.page) {
       case "dashboard":
         return (
-          <div className="space-y-8">
             <DashboardOverview
               quizzes={quizzes}
               onCreateQuiz={() => navigateTo("create")}
@@ -107,19 +109,11 @@ export default function App() {
                 })
               }
             />
-
-            <PayloadImport />
-          </div>
         );
 
       case "create":
         return (
-          <div className="mx-auto w-full max-w-5xl space-y-6">
-            <PageHeader
-              title="Create a new quiz"
-              description="Add your questions, set the correct answers, and publish your quiz when it is ready."
-            />
-
+          <div className="mx-auto w-full max-w-2xl">
             <QuizForm
               title={title}
               questions={questions}
@@ -160,29 +154,19 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell min-h-screen bg-[var(--background)] text-[var(--text)]">
-      <Sidebar
-        activePage={route.page}
-        onNavigate={navigateTo}
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
+    <div className="app-shell min-h-screen">
+      <Sidebar activePage={route.page} onNavigate={navigateTo} />
 
-      <div className="min-h-screen lg:pl-64">
-        <Topbar
-          title={pageTitles[route.page]}
-          onMenuClick={() => setSidebarOpen(true)}
-          onCreateQuiz={() => navigateTo("create")}
-        />
+      <div className="min-h-screen pb-28 lg:pb-10 lg:pl-64">
+        <Topbar title={pageTitles[route.page]} />
 
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
-          <div key={route.visit} className="page-content">
-            {renderPage()}
-          </div>
+        <main className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-8 sm:py-8">
+          <div key={route.visit}>{renderPage()}</div>
         </main>
       </div>
 
-      {share && <QrShareDialog request={share} onClose={() => setShare(null)} />}
+      {share && <QrShareDialog request={share} onClose={closeShare} />}
+      {toast && <Toast key={toast.id} toast={toast} onDone={clearToast} />}
     </div>
   );
 }

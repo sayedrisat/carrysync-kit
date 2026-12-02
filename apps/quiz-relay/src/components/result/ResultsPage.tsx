@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { QuizResults, TeacherQuizSummary } from "@carrysync/domain/quiz-relay";
 
+import { AssembledIcon, ScanLine } from "../../../../shared/icons";
+import { Loader } from "../../../../shared/motion";
 import { errorText } from "../../lib/errors";
 import type { QuizRelayService } from "../../services/carrysync";
-import PageHeader from "../layout/PageHeader";
 import QuestionAnalytics from "./QuestionAnalytics";
 import ResultsOverview from "./ResultsOverview";
 import SubmissionTable from "./SubmissionTable";
@@ -17,9 +18,6 @@ interface ResultsPageProps {
 }
 
 type Loaded = { quizId: string; results: QuizResults } | { quizId: string; error: string };
-
-const scanButton =
-  "rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] hover:brightness-110";
 
 export default function ResultsPage({
   service,
@@ -74,71 +72,82 @@ export default function ResultsPage({
 
   const current = loaded?.quizId === selectedId ? loaded : null;
 
+  const scanButton = (
+    <button
+      type="button"
+      onClick={onScan}
+      className="btn-primary inline-flex w-full items-center justify-center gap-2.5 rounded-xl px-5 py-3.5 text-[15px] font-bold sm:w-auto"
+    >
+      <ScanLine size={20} />
+      Scan answers
+    </button>
+  );
+
+  if (!selected) {
+    return (
+      <div className="flex flex-col items-center rounded-[22px] border border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
+        <AssembledIcon name="BarChart3" size={80} className="text-[var(--primary)]" />
+        <h2 className="mt-5 text-lg font-bold">No published quizzes</h2>
+        <p className="mt-1 max-w-sm text-sm text-[var(--muted)]">
+          Only the phone that published a quiz can grade it, and that quiz shows up here.
+        </p>
+        <button
+          type="button"
+          onClick={onCreateQuiz}
+          className="btn-primary mt-6 rounded-xl px-6 py-3.5 text-[15px] font-bold"
+        >
+          Create a quiz
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Quiz results"
-        description="Scan each student's answer code, then see scores here. Only the device that published a quiz can grade it."
-        action={
-          <button type="button" onClick={onScan} className={scanButton}>
-            Scan answers
-          </button>
-        }
-      />
+    <div className="stagger mx-auto max-w-4xl space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <label className="block min-w-0 flex-1 text-sm font-semibold">
+          Quiz
+          <select
+            value={selected.quizId}
+            onChange={(event) => setChosenId(event.target.value)}
+            className="field mt-2 font-semibold"
+          >
+            {own.map((quiz) => (
+              <option key={quiz.quizId} value={quiz.quizId}>
+                {quiz.title} ({new Date(quiz.publishedAt).toLocaleDateString()})
+              </option>
+            ))}
+          </select>
+        </label>
+        {scanButton}
+      </div>
 
       {unmatched > 0 && (
-        <p className="rounded-xl bg-amber-100 p-4 text-sm font-medium text-amber-800">
+        <p className="rounded-xl bg-[var(--warn-soft)] p-4 text-[15px] font-medium text-[var(--warn)]">
           {unmatched} {unmatched === 1 ? "answer set is" : "answer sets are"} for a quiz that is not on this device.
         </p>
       )}
 
-      {!selected ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
-          <h3 className="text-lg font-semibold text-[var(--text)]">No published quizzes</h3>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            Results appear here for quizzes published on this device.
-          </p>
-          <button type="button" onClick={onCreateQuiz} className={`mt-5 ${scanButton}`}>
-            Create a quiz
-          </button>
+      {current === null ? (
+        <div className="grid place-items-center py-16">
+          <Loader label="Grading" />
         </div>
+      ) : "error" in current ? (
+        <p role="alert" className="rounded-xl bg-[var(--bad-soft)] p-4 text-[15px] font-medium text-[var(--bad)]">
+          {current.error}
+        </p>
       ) : (
         <>
-          <label className="block text-xs font-bold text-[var(--text)]">
-            Quiz
-            <select
-              value={selected.quizId}
-              onChange={(event) => setChosenId(event.target.value)}
-              className="mt-2 block w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-medium text-[var(--text)] outline-none focus:border-[var(--primary)]"
-            >
-              {own.map((quiz) => (
-                <option key={quiz.quizId} value={quiz.quizId}>
-                  {quiz.title} ({new Date(quiz.publishedAt).toLocaleDateString()})
-                </option>
-              ))}
-            </select>
-          </label>
+          <ResultsOverview results={current.results} />
 
-          {current === null ? (
-            <p className="text-sm text-[var(--muted)]">Loading results...</p>
-          ) : "error" in current ? (
-            <p role="alert" className="rounded-xl bg-red-100 p-4 text-sm font-medium text-red-700">
-              {current.error}
+          {current.results.submissions.length === 0 ? (
+            <p className="rounded-[22px] border border-[var(--border)] bg-[var(--surface)] px-6 py-8 text-center text-[15px] text-[var(--muted)]">
+              No answers yet. Ask students to tap “Share my answers”, then scan their codes.
             </p>
           ) : (
             <>
-              <ResultsOverview results={current.results} />
-
-              {current.results.submissions.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center text-sm text-[var(--muted)]">
-                  No answers collected yet. Ask students to open “Share my answers”, then scan their codes.
-                </p>
-              ) : (
-                <>
-                  <SubmissionTable submissions={current.results.submissions} />
-                  <QuestionAnalytics questions={current.results.questions} />
-                </>
-              )}
+              <SubmissionTable submissions={current.results.submissions} />
+              <QuestionAnalytics questions={current.results.questions} />
             </>
           )}
         </>

@@ -1,4 +1,7 @@
+import { Check } from "../../../../shared/icons";
+
 interface AnswerOptionProps {
+  letter: string;
   label: string;
   selected: boolean;
   disabled?: boolean;
@@ -6,6 +9,7 @@ interface AnswerOptionProps {
 }
 
 export default function AnswerOption({
+  letter,
   label,
   selected,
   disabled = false,
@@ -17,31 +21,19 @@ export default function AnswerOption({
       disabled={disabled}
       onClick={onClick}
       aria-pressed={selected}
-      className={`w-full rounded-xl border p-4 text-left transition-all duration-200
-        ${
-          selected
-            ? "border-[var(--primary)] bg-[var(--soft-surface)] ring-2 ring-[var(--primary)]/20"
-            : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--primary)] hover:bg-[var(--hover)]"
-        }
-        ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
-      `}
+      className={`flex w-full items-center gap-4 rounded-2xl p-4 text-left text-[17px] font-semibold ${
+        selected ? "btn-spark" : "btn-quiet"
+      }`}
     >
-      <span className="flex items-center gap-3">
-        <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold
-            ${
-              selected
-                ? "border-[var(--primary)] bg-[var(--primary)] text-white"
-                : "border-[var(--border)] text-[var(--muted)]"
-            }`}
-        >
-          {selected ? "✓" : ""}
-        </span>
-
-        <span className="min-w-0 break-words font-medium text-[var(--text)]">
-          {label}
-        </span>
+      <span
+        aria-hidden="true"
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg font-module text-xl ${
+          selected ? "bg-[var(--on-spark)] text-[var(--spark)]" : "bg-[var(--hover)] text-[var(--muted)]"
+        }`}
+      >
+        {selected ? <Check size={20} className="swap-in" /> : letter}
       </span>
+      <span className="min-w-0 break-words">{label}</span>
     </button>
   );
 }

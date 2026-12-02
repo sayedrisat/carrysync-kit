@@ -1,50 +1,52 @@
 import type { QuestionStat } from "@carrysync/domain/quiz-relay";
 
+import { Check } from "../../../../shared/icons";
+import { ModuleMeter } from "../../../../shared/motion";
+
 interface QuestionAnalyticsProps {
   questions: QuestionStat[];
 }
 
 export default function QuestionAnalytics({ questions }: QuestionAnalyticsProps) {
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
-      <h3 className="text-base font-bold text-[var(--text)]">Question by question</h3>
+    <section className="rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <h2 className="text-lg font-bold">Question by question</h2>
 
-      <ol className="mt-4 space-y-6">
+      <ol className="mt-5 space-y-8">
         {questions.map((question, index) => (
           <li key={question.questionId}>
-            <div className="flex items-start justify-between gap-4">
-              <p className="min-w-0 break-words text-sm font-semibold text-[var(--text)]">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="min-w-0 break-words font-display text-[17px] font-bold">
                 {index + 1}. {question.prompt}
               </p>
-              <p className="shrink-0 text-sm font-bold text-[var(--text)]">
+              <p className="shrink-0 text-sm font-semibold">
                 {Math.round(question.correctRate * 100)}% correct
               </p>
             </div>
 
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-4 space-y-3.5">
               {question.options.map((option, optionIndex) => {
                 const count = question.optionCounts[optionIndex] ?? 0;
-                const share = question.answeredCount === 0 ? 0 : (count / question.answeredCount) * 100;
-                const isCorrect = optionIndex === question.correctOptionIndex;
+                const correct = optionIndex === question.correctOptionIndex;
 
                 return (
-                  <li key={optionIndex} className="text-xs text-[var(--text)]">
-                    <div className="flex justify-between gap-3">
-                      <span className={`min-w-0 break-words ${isCorrect ? "font-bold" : ""}`}>
+                  <li key={optionIndex}>
+                    <div className="mb-1.5 flex justify-between gap-3 text-sm">
+                      <span className={`flex min-w-0 items-center gap-2 break-words ${correct ? "font-bold text-[var(--good)]" : ""}`}>
+                        {correct && <Check size={15} />}
                         {option}
-                        {isCorrect && " ✓ correct answer"}
+                        {correct && <span className="sr-only">(correct answer)</span>}
                       </span>
-                      <span className="shrink-0">
+                      <span className="shrink-0 text-[var(--muted)]">
                         {count} {count === 1 ? "answer" : "answers"}
                       </span>
                     </div>
-
-                    <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-[var(--hover)]">
-                      <div
-                        className={`h-full rounded-full ${isCorrect ? "bg-[var(--primary)]" : "bg-[var(--muted)]/50"}`}
-                        style={{ width: `${share}%` }}
-                      />
-                    </div>
+                    <ModuleMeter
+                      value={count}
+                      max={question.answeredCount}
+                      blocks={20}
+                      className={correct ? "[--meter-on:var(--good)]" : "[--meter-on:var(--spark)]"}
+                    />
                   </li>
                 );
               })}

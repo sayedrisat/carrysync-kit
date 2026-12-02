@@ -1,95 +1,70 @@
 @import "tailwindcss";
+@import "../../shared/ui.css";
+@source "../../shared";
 
 /* dark: utilities follow the in-app theme toggle, not the device setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* FieldLedger: deep teal and lime. */
 :root {
-  font-family: "DM Sans", sans-serif;
-
-  /* Light theme */
-  --background: #f8fbeF;
+  --background: #f6faea;
   --surface: #ffffff;
   --soft-surface: #ecffb6;
-  --text: #00545f;
+  --text: #00434c;
   --muted: #52777a;
-  --border: #dce8c6;
+  --border: #dbe7c4;
+  --hover: #eef6d8;
+
   --primary: #00545f;
-  --primary-hover: #003f48;
-  --accent: #596707;
-  --hover: #f1f9dc;
+  --primary-hover: #00464f;
+  --primary-edge: #002b32;
+  --primary-accent: #d6fb00;
+  --on-primary: #f6ffe0;
+
+  --spark: #d6fb00;
+  --spark-deep: #9fc400;
+  --on-spark: #00323a;
+
+  --night: #00323a;
+  --on-night: #f1ffd0;
+
+  --in: #0b8a5b;
+  --in-soft: #d8f5e6;
+  --out: #c8344d;
+  --out-soft: #ffe3e6;
+  --warn: #a15c00;
+  --warn-soft: #fff0cc;
+}
+
+.app-shell {
+  background: var(--background);
+  color: var(--text);
 }
 
 .app-shell.dark {
-  /* Dark theme */
-  --background: #071c20;
-  --surface: #0d292e;
-  --soft-surface: #12363b;
-  --text: #ecffb6;
-  --muted: #a5c3b9;
-  --border: #285057;
+  color-scheme: dark;
+
+  --background: #061a1e;
+  --surface: #0c282d;
+  --soft-surface: #12383d;
+  --text: #eaffbd;
+  --muted: #a0c0b8;
+  --border: #1e464c;
+  --hover: #133a40;
+
   --primary: #d6fb00;
-  --primary-hover: #ecffb6;
-  --accent: #d6fb00;
-  --hover: #153b40;
-}
+  --primary-hover: #e2ff3d;
+  --primary-edge: #8fb000;
+  --primary-accent: #00545f;
+  --on-primary: #06282d;
 
+  --spark-deep: #b9dc00;
+  --night: #0e3d44;
 
-/* Smooth theme transition across the entire application */
-.app-shell,
-.app-shell * {
-  transition-property:
-    background-color,
-    border-color,
-    color,
-    fill,
-    stroke,
-    box-shadow;
-  transition-duration: 350ms;
-  transition-timing-function: ease-in-out;
-}
-
-/* Theme toggle icon animation */
-.theme-toggle-icon {
-  transition:
-    transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 250ms ease;
-}
-
-.theme-toggle:hover .theme-toggle-icon {
-  transform: rotate(25deg) scale(1.15);
-}
-
-/* Dark mode toggle animation */
-.app-shell.dark .theme-toggle-icon {
-  transform: rotate(180deg);
-}
-
-/* Respect accessibility preferences */
-/* Theme icon entrance animation */
-@keyframes themeIconEnter {
-  from {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.4);
-  }
-
-  to {
-    opacity: 1;
-    transform: rotate(0deg) scale(1);
-  }
-}
-
-.theme-icon-enter {
-  animation: themeIconEnter 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* Theme button hover */
-.theme-toggle:hover .theme-icon-enter {
-  transform: rotate(20deg) scale(1.1);
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .theme-icon-enter {
-    animation: none;
-  }
+  --in: #5fe0a6;
+  --in-soft: #0f3f31;
+  --out: #ff8f9f;
+  --out-soft: #47202a;
+  --warn: #ffc766;
+  --warn-soft: #3f3010;
 }

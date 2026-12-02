@@ -9,6 +9,8 @@ import cameraNoticesUrl from "@carrysync/camera/notices?url";
 import { CarrySyncError, serializeEvents } from "@carrysync/core";
 import type { QuizImportPreview } from "@carrysync/domain/quiz-relay";
 
+import { AssembledIcon, ScanLine } from "../../../../shared/icons";
+import { Viewfinder } from "../../../../shared/motion";
 import { errorText } from "../../lib/errors";
 import type { QuizRelayService } from "../../services/carrysync";
 import ImportPreview from "./ImportPreview";
@@ -27,7 +29,7 @@ function cameraText(camera: CameraState): string {
     case "scanning":
       return "Point the camera at a QuizRelay QR code.";
     default:
-      return "Start the camera to scan a QR code.";
+      return "Scan a quiz from your teacher, or answers from a student.";
   }
 }
 
@@ -106,28 +108,34 @@ export default function CameraImport({ service, onImported }: CameraImportProps)
   const message = previewError ?? (transferText(transfer) || cameraText(camera));
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-      <h2 className="text-base font-bold text-[var(--text)]">Scan with camera</h2>
-      <p className="mt-1 text-sm text-[var(--muted)]">
-        Scan a quiz from your teacher, or answers from a student.
-      </p>
+    <section className="rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+      <Viewfinder active={active}>
+        <video
+          ref={videoRef}
+          muted
+          playsInline
+          aria-label="Camera preview"
+          className="aspect-square w-full object-cover sm:aspect-[4/3]"
+        />
+      </Viewfinder>
 
-      <video
-        ref={videoRef}
-        muted
-        playsInline
-        aria-label="Camera preview"
-        className={`mt-4 aspect-square w-full rounded-xl bg-black object-cover sm:aspect-video ${
-          active ? "" : "hidden"
-        }`}
-      />
+      {!active && !reviewing && (
+        <div className="grid place-items-center rounded-[18px] bg-[var(--hover)] py-9">
+          <AssembledIcon
+            key={transfer.state}
+            name={transfer.state === "imported" ? "Check" : "ScanLine"}
+            size={84}
+            className="text-[var(--primary)]"
+          />
+        </div>
+      )}
 
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4">
         {active ? (
           <button
             type="button"
             onClick={() => scannerRef.current?.stop()}
-            className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-bold text-[var(--text)] hover:bg-[var(--hover)]"
+            className="btn-quiet w-full rounded-xl px-5 py-3.5 text-[15px] font-bold"
           >
             Stop camera
           </button>
@@ -138,8 +146,9 @@ export default function CameraImport({ service, onImported }: CameraImportProps)
             onClick={() => {
               if (videoRef.current) void scannerRef.current?.start(videoRef.current);
             }}
-            className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] transition hover:brightness-110"
+            className="btn-spark inline-flex w-full items-center justify-center gap-2.5 rounded-xl px-5 py-3.5 text-[15px] font-bold"
           >
+            <ScanLine size={20} />
             {transfer.state === "imported" || transfer.state === "duplicate"
               ? "Scan another code"
               : "Start camera"}
@@ -150,7 +159,7 @@ export default function CameraImport({ service, onImported }: CameraImportProps)
       <p
         role="status"
         aria-live="polite"
-        className="mt-3 rounded-xl bg-[var(--soft-surface)] px-4 py-3 text-sm font-medium text-[var(--text)]"
+        className="mt-4 text-center text-[15px] font-medium text-[var(--muted)]"
       >
         {message}
       </p>
@@ -189,7 +198,7 @@ function ReviewActions({ preview, importing, onConfirm, onCancel }: ReviewAction
       type="button"
       disabled={importing}
       onClick={onCancel}
-      className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-bold text-[var(--text)] hover:bg-[var(--hover)]"
+      className="btn-quiet rounded-xl px-5 py-3 text-[15px] font-bold"
     >
       Cancel
     </button>
@@ -203,7 +212,7 @@ function ReviewActions({ preview, importing, onConfirm, onCancel }: ReviewAction
         type="button"
         disabled={importing || !preview.canImport}
         onClick={onConfirm}
-        className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] transition hover:brightness-110"
+        className="btn-primary flex-1 rounded-xl px-5 py-3 text-[15px] font-bold"
       >
         {importing ? "Importing..." : "Confirm import"}
       </button>

@@ -147,3 +147,29 @@ test('apps publish only built files: source, env and unknown paths return 404', 
     expect(info.commit).toMatch(/^(?:local-unversioned|[0-9a-f]{40})$/);
   }
 });
+
+for (const width of [320, 390]) {
+  test(`both apps fit a ${width}px phone on every tab, with the tab bar as the only navigation`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 740 } });
+    const page = await context.newPage();
+    for (const app of apps) {
+      await page.goto(appUrl(app));
+      const tabs = page.locator('nav:visible');
+      await expect(tabs).toHaveCount(1);
+      await expect(tabs.getByRole('button')).toHaveCount(5);
+      for (const tab of await tabs.getByRole('button').all()) {
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-current', 'page');
+        const box = await page.evaluate(() => ({
+          page: document.documentElement.scrollWidth <= window.innerWidth,
+          // Clipped content would not widen the page, so check the controls themselves too.
+          controls: [...document.querySelectorAll('main button, main input, main select, main textarea')]
+            .filter((element) => element.getClientRects().length > 0 && element.getAnimations({ subtree: false }).length === 0)
+            .every((element) => element.getBoundingClientRect().right <= window.innerWidth + 1),
+        }));
+        expect(box, `${app} ${await tab.getAttribute('aria-label')}`).toEqual({ page: true, controls: true });
+      }
+    }
+    await context.close();
+  });
+}

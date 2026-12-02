@@ -7,6 +7,7 @@ import type {
   StudentQuiz,
 } from "@carrysync/domain/quiz-relay";
 
+import { ScanLine } from "../../../../shared/icons";
 import { errorText } from "../../lib/errors";
 import { studentCode } from "../../lib/student-code";
 import type { QuizRelayService } from "../../services/carrysync";
@@ -123,14 +124,22 @@ export default function StudentPage({
     <div className="space-y-6">
       {view.name === "list" ? (
         <PageHeader
-          title="My quizzes"
-          description={`Answer quizzes you received, then show your answers to your teacher. Your student code is ${studentCode(service.participantId)}.`}
+          description={
+            <>
+              Your student code is{" "}
+              <strong className="font-module text-lg font-semibold tracking-wide text-[var(--text)]">
+                {studentCode(service.participantId)}
+              </strong>
+              . Your teacher sees your score under it.
+            </>
+          }
           action={
             <button
               type="button"
               onClick={onScan}
-              className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] hover:brightness-110"
+              className="btn-spark inline-flex w-full items-center justify-center gap-2.5 rounded-xl px-5 py-3.5 text-[15px] font-bold sm:w-auto"
             >
+              <ScanLine size={20} />
               Scan a quiz
             </button>
           }
@@ -143,14 +152,14 @@ export default function StudentPage({
             setError(null);
             setView({ name: "list" });
           }}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-[var(--muted)] hover:bg-[var(--hover)]"
+          className="-ml-3 min-h-11 rounded-lg px-3 text-[15px] font-semibold text-[var(--muted)] hover:bg-[var(--hover)]"
         >
           ← All quizzes
         </button>
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl bg-red-100 p-4 text-sm font-medium text-red-700">
+        <p role="alert" className="shake rounded-xl bg-[var(--bad-soft)] p-4 text-[15px] font-medium text-[var(--bad)]">
           {error}
         </p>
       )}
