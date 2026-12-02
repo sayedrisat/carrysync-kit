@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { generateServiceWorker } from './build-offline.mjs';
 
 const apps = {
-  'field-ledger': { name: 'FieldLedger by CarrySync', short: 'FieldLedger', description: 'Offline inventory and stock movements. Exchange records by QR without a network.', theme: '#14532d' },
-  'quiz-relay': { name: 'QuizRelay by CarrySync', short: 'QuizRelay', description: 'Offline classroom quizzes. Publish, answer and collect results by QR without a network.', theme: '#1e1b4b' },
+  'field-ledger': { name: 'FieldLedger by CarrySync', short: 'FieldLedger', description: 'Offline inventory and stock movements. Exchange records by QR without a network.', theme: '#00323a', background: '#f6faea' },
+  'quiz-relay': { name: 'QuizRelay by CarrySync', short: 'QuizRelay', description: 'Offline classroom quizzes. Publish, answer and collect results by QR without a network.', theme: '#241046', background: '#faf7ff' },
 };
 const app = process.argv[2];
 const config = apps[app];
@@ -17,7 +17,7 @@ if (!config) throw new Error(`Usage: node scripts/build-app-pwa.mjs <${Object.ke
 
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const dist = root(`apps/${app}/dist/`);
-const icons = root('packages/carrysync-camera/harness/public/');
+const icons = root(`apps/${app}/pwa/`);
 const commit = process.env.CARRYSYNC_BUILD_SHA || 'local-unversioned';
 if (commit !== 'local-unversioned' && !/^[0-9a-f]{40}$/.test(commit)) throw new Error('CARRYSYNC_BUILD_SHA must be a full public Git commit hash.');
 
@@ -30,14 +30,18 @@ for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
 
 await writeFile(join(dist, 'manifest.webmanifest'), JSON.stringify({
   id: './', name: config.name, short_name: config.short, description: config.description,
-  start_url: './', scope: './', display: 'standalone', theme_color: config.theme, background_color: '#ffffff',
+  start_url: './', scope: './', display: 'standalone', theme_color: config.theme, background_color: config.background,
   icons: [
     { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
 }, null, 2) + '\n');
 for (const icon of ['icon-192.png', 'icon-512.png']) await copyFile(join(icons, icon), join(dist, icon));
 await copyFile(root('scripts/pwa/carrysync-offline.js'), join(dist, 'carrysync-offline.js'));
+// The bundled fonts are under the SIL Open Font License, which travels with them.
+const fonts = root('apps/shared/fonts/');
+for (const file of await readdir(fonts)) if (file.startsWith('LICENSE-')) await copyFile(join(fonts, file), join(dist, 'assets', file));
 await writeFile(join(dist, 'build-info.json'), JSON.stringify({ application: config.short, commit }) + '\n');
 
 html = html

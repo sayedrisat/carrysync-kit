@@ -75,15 +75,18 @@ test('FieldLedger camera UI decodes real WASM frames, confirms once and stops tr
     await page.locator('nav:visible').getByRole('button', { name: 'QR Sync', exact: true }).click();
     for (const added of [1, 0]) {
       await page.getByRole('button', { name: 'Start camera', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'QR code detected — review before importing', exact: true })).toBeVisible({ timeout: 20000 });
+      // The review says what would change, and recognises a code that was already imported.
+      const review = page.getByRole('heading', { name: added === 1 ? 'Save these changes?' : 'Already on this phone', exact: true });
+      await expect(review).toBeVisible({ timeout: 20000 });
+      await expect(page.getByText(/^Balance: 0 → \d+$/)).toHaveCount(added);
       await expect(page.getByRole('checkbox')).toHaveCount(added === 1 ? 0 : 1);
       expect(await page.evaluate(() => window.cameraTracks.every((track) => track.readyState === 'ended'))).toBe(true);
       await page.getByRole('button', { name: 'Confirm import', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'QR code detected — review before importing', exact: true })).not.toBeVisible();
+      await expect(review).not.toBeVisible();
       await expect(page.getByRole('checkbox', { name: /Reviewed Rice/ })).toHaveCount(1);
     }
     await page.locator('nav:visible').getByRole('button', { name: 'History', exact: true }).click();
-    await expect(page.getByRole('cell', { name: 'Reviewed Rice', exact: true })).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Reviewed Rice' })).toBeVisible();
     expect(await page.evaluate(() => window.cameraTracks.every((track) => track.readyState === 'ended'))).toBe(true);
   }, 'http://127.0.0.1:5173');
 });

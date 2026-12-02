@@ -16,12 +16,10 @@ async function openOffline(page: Page, context: BrowserContext) {
   await expect(page.getByText('Offline ready', { exact: true })).toBeVisible({ timeout: 40000 });
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Welcome to QuizRelay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'A quiz that needs no Wi-Fi' })).toBeVisible();
 }
 
 async function navigate(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: 'Open navigation' });
-  if (await menu.isVisible()) await menu.click();
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name, exact: true }).click();
 }
 
@@ -35,7 +33,8 @@ async function readSharedQr(page: Page, dialogName: string) {
   const qr = dialog.getByAltText('CarrySync transfer QR');
   await expect(qr).toHaveCount(1);
   await qr.scrollIntoViewIfNeeded();
-  const png = PNG.sync.read(await qr.screenshot());
+  // Finishes the reveal animation; the code underneath is complete from the start.
+  const png = PNG.sync.read(await qr.screenshot({ animations: 'disabled' }));
   const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
   expect(decoded).not.toBeNull();
   expect(decoded!.data).toBe(await dialog.getByLabel('QR payload').inputValue());
@@ -56,13 +55,13 @@ async function answerAndShare(page: Page, first: string, second: string) {
   await page.getByRole('button', { name: 'Answer quiz', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Which planet is largest?' })).toBeVisible();
   await page.getByRole('button', { name: first, exact: true }).click();
-  await page.getByRole('button', { name: 'Next →', exact: true }).click();
+  await page.getByRole('button', { name: 'Next question', exact: true }).click();
   const submit = page.getByRole('button', { name: 'Submit answers', exact: true });
   await expect(submit).toBeDisabled();
   await page.getByRole('button', { name: second, exact: true }).click();
   await expectNoSidewaysScroll(page);
-  page.once('dialog', (dialog) => void dialog.accept());
   await submit.click();
+  await page.getByRole('dialog', { name: 'Submit your answers?' }).getByRole('button', { name: 'Yes, submit' }).click();
   await expect(page.getByText('Answers saved', { exact: true })).toBeVisible();
 
   // A saved answer survives a reload and cannot be replaced.
@@ -166,7 +165,7 @@ test('teacher publishes, students answer, teacher grades: every step offline', a
     await expect(rows.nth(2)).toContainText('1/2 (50%)');
     const planet = teacher.getByRole('listitem').filter({ hasText: '1. Which planet is largest?' });
     await expect(planet).toContainText('50% correct');
-    await expect(planet).toContainText('Jupiter ✓ correct answer');
+    await expect(planet).toContainText('Jupiter(correct answer)');
 
     // Results are derived from saved data, so they are still there after an offline reload.
     await teacher.reload();

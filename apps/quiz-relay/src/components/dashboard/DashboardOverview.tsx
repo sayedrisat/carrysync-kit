@@ -1,8 +1,15 @@
-import { Plus, ScanLine } from "lucide-react";
 import type { TeacherQuizSummary } from "@carrysync/domain/quiz-relay";
 
-import StatsCards from "./StatsCards";
+import { AssembledIcon, Plus, ScanLine } from "../../../../shared/icons";
+import type { IconName } from "../../../../shared/icon-art";
+import { NightModules, RollingNumber } from "../../../../shared/motion";
 import RecentQuizzes from "./RecentQuizzes";
+
+const steps: { icon: IconName; title: string; text: string }[] = [
+  { icon: "PencilLine", title: "Write a quiz", text: "Up to five questions. The correct answers stay on your phone." },
+  { icon: "QrCode", title: "Students scan it", text: "Show one QR code to the class. Nobody needs a connection." },
+  { icon: "BarChart3", title: "Scan their answers", text: "Each student shows a code back, and you see the scores." },
+];
 
 interface DashboardOverviewProps {
   quizzes: TeacherQuizSummary[];
@@ -21,60 +28,73 @@ export default function DashboardOverview({
   onShowResults,
   onShowQr,
 }: DashboardOverviewProps) {
+  const answers = quizzes.reduce((total, quiz) => total + quiz.participantCount, 0);
+
   return (
-    <div className="space-y-8">
-      {/* Welcome section */}
-      <section className="relative overflow-hidden rounded-3xl bg-[var(--primary)] p-6 text-[#ecffb6] sm:p-8">
-        <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[30px] border-[#ecffb6]/10" />
+    <div className="stagger space-y-6">
+      <section className="night rounded-[26px] p-6 sm:p-9">
+        <NightModules />
 
-        <div className="relative z-10 max-w-2xl">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#ecffb6]/15 px-3 py-1.5 text-xs font-semibold text-[#ecffb6]">
-            Your offline classroom workspace
-          </div>
+        <h2 className="max-w-[11ch] text-[40px] font-extrabold leading-[0.98] sm:text-6xl">
+          {quizzes.length === 0 ? "A quiz that needs no Wi-Fi" : "Ready for class"}
+        </h2>
 
-          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Welcome to QuizRelay
-          </h2>
+        <ul className="mt-6 flex gap-9">
+          <li>
+            <span data-testid="quiz-count" className="block font-module text-5xl font-semibold leading-none text-[var(--spark)]">
+              <RollingNumber value={quizzes.length} />
+            </span>
+            <span className="mt-1.5 block text-sm opacity-80">{quizzes.length === 1 ? "quiz" : "quizzes"}</span>
+          </li>
+          <li>
+            <span className="block font-module text-5xl font-semibold leading-none text-[var(--spark)]">
+              <RollingNumber value={answers} />
+            </span>
+            <span className="mt-1.5 block text-sm opacity-80">{answers === 1 ? "answer" : "answers"}</span>
+          </li>
+        </ul>
 
-          <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#ecffb6]/80 sm:text-base">
-            Create quizzes, share them with students through QR codes,
-            and collect answers without needing an internet connection.
-          </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={onCreateQuiz}
+            className="btn-spark inline-flex flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl px-5 py-3.5 text-[15px] font-bold sm:flex-none"
+          >
+            <Plus size={20} />
+            Create a quiz
+          </button>
 
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={onCreateQuiz}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#d6fb00] px-5 py-3 text-sm font-extrabold text-[#00545f] transition-all hover:bg-[#ecffb6] active:scale-95"
-            >
-              <Plus size={17} />
-              Create a quiz
-            </button>
-
-            <button
-              type="button"
-              onClick={onScan}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#ecffb6]/40 px-5 py-3 text-sm font-extrabold text-[#ecffb6] transition-all hover:bg-[#ecffb6]/10 active:scale-95"
-            >
-              <ScanLine size={17} />
-              Scan a QR code
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onScan}
+            className="btn-night inline-flex flex-1 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl px-5 py-3.5 text-[15px] font-bold sm:flex-none"
+          >
+            <ScanLine size={20} />
+            Scan a QR code
+          </button>
         </div>
       </section>
 
-      <StatsCards quizzes={quizzes} />
-
-      {/* Recent quizzes */}
-      <div>
+      {quizzes.length === 0 ? (
+        <ol className="grid gap-x-8 gap-y-6 px-2 pt-2 md:grid-cols-3">
+          {steps.map((step) => (
+            <li key={step.title} className="flex gap-5 md:block">
+              <AssembledIcon name={step.icon} size={52} className="mt-1 shrink-0 text-[var(--primary)]" />
+              <div className="md:mt-4">
+                <h3 className="text-lg font-bold">{step.title}</h3>
+                <p className="mt-1 text-[15px] text-[var(--muted)]">{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
         <RecentQuizzes
           quizzes={quizzes}
-          onCreateQuiz={onCreateQuiz}
           onAnswer={onAnswer}
           onShowResults={onShowResults}
           onShowQr={onShowQr}
         />
-      </div>
+      )}
     </div>
   );
 }

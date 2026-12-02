@@ -1,11 +1,9 @@
-
-import { Plus, Send } from "lucide-react";
 import type { FormEvent } from "react";
 
+import { Plus, Send } from "../../../../shared/icons";
 import QuestionCard, {
   type BuilderQuestion,
 } from "./QuestionCard";
-import QuizPreview from "./QuizPreview";
 
 interface QuizFormProps {
   title: string;
@@ -63,90 +61,54 @@ export default function QuizForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Quiz details */}
-      <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
-        <div className="mb-5">
-          <h2 className="text-base font-bold text-[var(--text)]">
-            Quiz details
-          </h2>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            Give your quiz a clear and descriptive title.
-          </p>
-        </div>
-
-        <label
-          htmlFor="quiz-title"
-          className="mb-2 block text-xs font-bold text-[var(--text)]"
-        >
+    <form onSubmit={handleSubmit} className="stagger space-y-5">
+      <div>
+        <label htmlFor="quiz-title" className="mb-2 block text-sm font-semibold">
           Quiz title
         </label>
-
         <input
           id="quiz-title"
           type="text"
           value={title}
           onChange={(event) => onTitleChange(event.target.value)}
           maxLength={80}
-          placeholder="e.g. Introduction to Computer Science"
-          className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--text)] outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/10 placeholder:text-[var(--muted)]"
+          placeholder="Solar system check"
+          className="field !min-h-14 font-display !text-xl font-bold"
         />
+      </div>
 
-        <p className="mt-1 text-right text-[10px] text-[var(--muted)]">
-          {title.length}/80
-        </p>
-      </section>
+      {questions.map((question, index) => (
+        <QuestionCard
+          key={index}
+          question={question}
+          index={index}
+          onChange={(updatedQuestion) => updateQuestion(index, updatedQuestion)}
+          onRemove={() => removeQuestion(index)}
+          canRemove={questions.length > 1}
+        />
+      ))}
 
-      {/* Questions */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-[var(--text)]">
-              Questions
-            </h2>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Add between 1 and 5 questions to your quiz.
-            </p>
-          </div>
-
-          <span className="rounded-full bg-[var(--soft-surface)] px-3 py-1.5 text-xs font-bold text-[var(--primary)]">
-            {questions.length}/{MAX_QUESTIONS}
-          </span>
-        </div>
-
-        {questions.map((question, index) => (
-          <QuestionCard
-            key={index}
-            question={question}
-            index={index}
-            onChange={(updatedQuestion) =>
-              updateQuestion(index, updatedQuestion)
-            }
-            onRemove={() => removeQuestion(index)}
-            canRemove={questions.length > 1}
-          />
-        ))}
-
+      {questions.length < MAX_QUESTIONS ? (
         <button
           type="button"
           onClick={addQuestion}
-          disabled={questions.length >= MAX_QUESTIONS}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--primary)]/40 bg-[var(--soft-surface)]/40 px-4 py-4 text-sm font-bold text-[var(--primary)] transition-colors hover:bg-[var(--soft-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[22px] border-2 border-dashed border-[var(--border)] px-4 text-[15px] font-semibold text-[var(--primary)] hover:border-[var(--primary)] hover:bg-[var(--hover)]"
         >
-          <Plus size={17} />
+          <Plus size={20} />
           Add another question
         </button>
-      </section>
+      ) : (
+        <p className="text-center text-sm text-[var(--muted)]">
+          That is the most one QR code can carry: {MAX_QUESTIONS} questions.
+        </p>
+      )}
 
-      {/* Preview */}
-      <QuizPreview title={title} questions={questions} />
-
-      {/* Publish */}
-      <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-5">
+      <div>
         {status && (
           <p
+            key={status}
             role="status"
-            className="rounded-xl bg-[var(--soft-surface)] px-4 py-3 text-sm font-medium text-[var(--text)]"
+            className="shake mb-4 rounded-xl bg-[var(--bad-soft)] px-4 py-3.5 text-[15px] font-medium text-[var(--bad)]"
           >
             {status}
           </p>
@@ -155,15 +117,14 @@ export default function QuizForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3.5 text-sm font-bold text-[#ecffb6] shadow-sm transition-all hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-primary inline-flex w-full items-center justify-center gap-3 rounded-xl px-5 py-4 text-base font-bold"
         >
-          <Send size={17} />
+          <Send size={20} />
           {busy ? "Publishing..." : "Publish quiz"}
         </button>
 
-        <p className="text-center text-[11px] leading-relaxed text-[var(--muted)]">
-          Your answer key stays private on this device. Only the quiz
-          questions and options are shared with students.
+        <p className="mt-4 text-center text-sm text-[var(--muted)]">
+          The correct answers stay on this phone. Students only get the questions.
         </p>
       </div>
     </form>

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { QrBatch } from "@carrysync/domain";
 
+import { QrReveal } from "../../../../shared/motion";
+
 interface QRDisplayProps {
   batch: QrBatch;
 }
@@ -19,18 +21,20 @@ export default function QRDisplay({ batch }: QRDisplayProps) {
   }
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-white p-2 sm:p-4">
-      <img
+    <div className="rounded-2xl bg-white text-gray-600">
+      <QrReveal
         src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(batch.svg)}`}
         alt="CarrySync transfer QR"
-        className="mx-auto aspect-square w-full max-w-[26rem] object-contain"
+        className="mx-auto w-full max-w-[26rem]"
       />
 
-      <p className="mt-2 text-center text-xs font-semibold text-gray-600">
-        QR Code {batch.index + 1} of {batch.total}
-      </p>
+      {batch.total > 1 && (
+        <p className="mt-2 text-center text-sm font-semibold">
+          QR Code {batch.index + 1} of {batch.total}
+        </p>
+      )}
 
-      <details className="mt-3 text-xs text-gray-600">
+      <details className="mt-4 text-sm">
         <summary className="cursor-pointer text-center font-semibold">
           Camera not working? Use text instead
         </summary>

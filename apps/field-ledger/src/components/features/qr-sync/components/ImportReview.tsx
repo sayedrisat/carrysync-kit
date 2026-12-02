@@ -1,19 +1,10 @@
+import type { useInventory } from "../../../../hooks/useInventory";
+import ImpactList from "./ImpactList";
+
+type Service = NonNullable<ReturnType<typeof useInventory>["service"]>;
 
 interface ImportReviewProps {
-  preview: {
-    newEvents: unknown[];
-    duplicateEvents: unknown[];
-    conflicts: { eventId: string }[];
-    canImport: boolean;
-    impact: {
-      productKey: string;
-      label: string;
-      delta: number;
-      balanceBefore: number;
-      balanceAfter: number;
-      warning?: string;
-    }[];
-  };
+  preview: Awaited<ReturnType<Service["previewImport"]>>;
   onConfirm: () => void;
   onCancel: () => void;
   importing: boolean;
@@ -25,97 +16,49 @@ export default function ImportReview({
   onCancel,
   importing,
 }: ImportReviewProps) {
+  const counts = [
+    { label: "New movements", value: preview.newEvents.length },
+    { label: "Duplicates", value: preview.duplicateEvents.length },
+    { label: "Conflicts", value: preview.conflicts.length },
+  ];
+
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-      <h3 className="text-lg font-bold text-[var(--text)]">
-        Import review
-      </h3>
+    <section className="swap-in rounded-[22px] border-[1.5px] border-[var(--primary)] bg-[var(--surface)] p-5 sm:p-6">
+      <h3 className="text-lg font-bold">Import review</h3>
 
-      <p className="mt-1 text-sm text-[var(--muted)]">
-        Review these changes before importing them into your inventory.
-      </p>
-
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl bg-[var(--background)] p-4">
-          <p className="text-sm text-[var(--muted)]">New movements</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--text)]">
-            {preview.newEvents.length}
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-[var(--background)] p-4">
-          <p className="text-sm text-[var(--muted)]">Duplicates</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--text)]">
-            {preview.duplicateEvents.length}
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-[var(--background)] p-4">
-          <p className="text-sm text-[var(--muted)]">Conflicts</p>
-          <p className="mt-1 text-2xl font-bold text-[var(--text)]">
-            {preview.conflicts.length}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-5">
-        <h4 className="mb-3 font-semibold text-[var(--text)]">
-          Inventory impact
-        </h4>
-
-        {preview.impact.length === 0 ? (
-          <p className="text-sm text-[var(--muted)]">
-            No inventory changes to display.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {preview.impact.map((item) => (
-              <div
-                key={item.productKey}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--background)] p-3"
-              >
-                <div>
-                  <p className="font-medium text-[var(--text)]">
-                    {item.label}
-                  </p>
-                  <p className="text-xs text-[var(--muted)]">
-                    Balance: {item.balanceBefore} → {item.balanceAfter}
-                  </p>
-                </div>
-
-                <span className="text-sm font-bold text-[var(--text)]">
-                  {item.delta > 0 ? "+" : ""}
-                  {item.delta}
-                </span>
-              </div>
-            ))}
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+        {counts.map((count) => (
+          <div key={count.label} className="rounded-xl bg-[var(--hover)] p-3 sm:p-4">
+            <p className="font-module text-3xl font-semibold leading-none">{count.value}</p>
+            <p className="mt-2 text-[13px] text-[var(--muted)]">{count.label}</p>
           </div>
-        )}
+        ))}
       </div>
+
+      {preview.impact.length > 0 && <ImpactList impact={preview.impact} />}
 
       {preview.conflicts.length > 0 && (
-        <p className="mt-4 text-sm text-red-500">
-          Conflicts were found. Resolve them before importing.
+        <p className="mt-4 text-sm font-medium text-[var(--out)]">
+          A record here conflicts with one already saved, so nothing can be imported.
         </p>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={!preview.canImport || importing}
-          className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {importing ? "Importing..." : "Confirm import"}
-        </button>
-
+      <div className="mt-5 flex gap-3">
         <button
           type="button"
           onClick={onCancel}
           disabled={importing}
-          className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm font-semibold text-[var(--text)] hover:opacity-75"
+          className="btn-quiet flex-1 rounded-xl px-5 py-3 text-[15px] font-bold sm:flex-none"
         >
           Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={!preview.canImport || importing}
+          className="btn-primary flex-[1.6] rounded-xl px-5 py-3 text-[15px] font-bold sm:flex-none"
+        >
+          {importing ? "Saving..." : "Confirm import"}
         </button>
       </div>
     </section>

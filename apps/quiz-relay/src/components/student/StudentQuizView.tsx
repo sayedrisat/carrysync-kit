@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type {
   StudentQuiz,
   AnswerChoices,
 } from "@carrysync/domain/quiz-relay";
 
+import { Sheet } from "../../../../shared/motion";
 import AnswerOption from "./AnswerOption";
+
+const letters = ["A", "B", "C", "D"];
 
 interface StudentQuizViewProps {
   quiz: StudentQuiz;
@@ -19,119 +22,124 @@ export default function StudentQuizView({
 }: StudentQuizViewProps) {
   const [choices, setChoices] = useState<Record<string, number>>({});
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [confirming, setConfirming] = useState(false);
+  const stopConfirming = useCallback(() => setConfirming(false), []);
 
   const question = quiz.questions[currentQuestion];
-  const totalQuestions = quiz.questions.length;
-  const answeredCount = Object.keys(choices).length;
-  const progress = (answeredCount / totalQuestions) * 100;
+  const total = quiz.questions.length;
+  const answered = Object.keys(choices).length;
 
   if (!question) return null;
 
-  const selectOption = (optionIndex: number) => {
-    setChoices((previous) => ({
-      ...previous,
-      [question.id]: optionIndex,
-    }));
-  };
-
-  const handleSubmit = async () => {
-    if (answeredCount !== totalQuestions || busy) return;
-
-    const confirmed = window.confirm(
-      "Are you sure you want to submit your answers? You cannot attempt this quiz again on this device."
-    );
-
-    if (!confirmed) return;
-
-    await onSubmit(choices);
-  };
-
   return (
-    <section className="mx-auto w-full max-w-3xl">
-      <div className="mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm text-[var(--muted)]">Answering</p>
-            <h2 className="mt-1 break-words text-xl font-bold text-[var(--text)]">
-              {quiz.title}
-            </h2>
-          </div>
+    <section className="mx-auto w-full max-w-2xl">
+      <p className="break-words text-[15px] font-semibold text-[var(--muted)]">{quiz.title}</p>
 
-          <span className="rounded-full bg-[var(--soft-surface)] px-3 py-2 text-sm font-semibold text-[var(--accent)]">
-            {answeredCount}/{totalQuestions} answered
-          </span>
-        </div>
+      {/* One block per question; tap a block to go to it. */}
+      <div className="mt-3 flex gap-2" role="group" aria-label="Questions">
+        {quiz.questions.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setCurrentQuestion(index)}
+            aria-label={`Question ${index + 1}${item.id in choices ? ", answered" : ""}`}
+            aria-current={index === currentQuestion ? "step" : undefined}
+            className="flex-1 py-2.5"
+          >
+            <span
+              className={`block h-3 rounded-[4px] transition-colors duration-300 ${
+                item.id in choices
+                  ? "bg-[var(--spark)]"
+                  : index === currentQuestion
+                    ? "bg-[var(--primary)]"
+                    : "bg-[var(--border)]"
+              }`}
+            />
+          </button>
+        ))}
+      </div>
 
-        <div className="mt-5 h-2 overflow-hidden rounded-full bg-[var(--hover)]">
-          <div
-            className="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
+      <div key={question.id} className="swap-in mt-6">
+        <h2 className="break-words text-[28px] font-extrabold leading-tight sm:text-4xl">
+          {question.prompt}
+        </h2>
+
+        <div className="stagger mt-7 space-y-4">
+          {question.options.map((option, index) => (
+            <div key={index}>
+              <AnswerOption
+                letter={letters[index] ?? String(index + 1)}
+                label={option}
+                selected={choices[question.id] === index}
+                disabled={busy}
+                onClick={() => setChoices((previous) => ({ ...previous, [question.id]: index }))}
+              />
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
-        <div className="mb-6 flex items-center justify-between">
-          <span className="text-sm font-semibold text-[var(--accent)]">
-            QUESTION {currentQuestion + 1} OF {totalQuestions}
-          </span>
-
-          <span className="text-xs text-[var(--muted)]">
-            Choose one answer
-          </span>
-        </div>
-
-        <h3 className="mb-7 break-words text-xl font-semibold leading-relaxed text-[var(--text)] sm:text-2xl">
-          {question.prompt}
-        </h3>
-
-        <div className="space-y-3">
-          {question.options.map((option, index) => (
-            <AnswerOption
-              key={`${question.id}-${index}`}
-              label={option}
-              selected={choices[question.id] === index}
-              disabled={busy}
-              onClick={() => selectOption(index)}
-            />
-          ))}
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-6">
+      <div className="mt-9 flex gap-3">
+        {total > 1 && (
           <button
             type="button"
             disabled={currentQuestion === 0 || busy}
             onClick={() => setCurrentQuestion((value) => value - 1)}
-            className="rounded-xl border border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--hover)] disabled:opacity-40"
+            className="btn-quiet rounded-xl px-5 py-3.5 text-[15px] font-bold"
           >
-            ← Previous
+            Back
           </button>
+        )}
 
-          {currentQuestion < totalQuestions - 1 ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setCurrentQuestion((value) => value + 1)}
-              className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-            >
-              Next →
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={answeredCount !== totalQuestions || busy}
-              onClick={() => void handleSubmit()}
-              className="rounded-xl bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {busy ? "Submitting..." : "Submit answers"}
-            </button>
-          )}
-        </div>
+        {currentQuestion < total - 1 ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setCurrentQuestion((value) => value + 1)}
+            className="btn-primary flex-1 rounded-xl px-5 py-3.5 text-[15px] font-bold"
+          >
+            Next question
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={answered !== total || busy}
+            onClick={() => setConfirming(true)}
+            className="btn-primary flex-1 rounded-xl px-6 py-3.5 text-[15px] font-bold"
+          >
+            {busy ? "Saving..." : "Submit answers"}
+          </button>
+        )}
       </div>
 
-      <p className="mt-4 text-center text-sm text-[var(--muted)]">
-        Your answers are stored locally and can be shared with your teacher using a QR code.
-      </p>
+      {confirming && (
+        <Sheet labelledBy="submit-title" onClose={stopConfirming} className="sm:max-w-md">
+          {(close) => (
+            <>
+              <h2 id="submit-title" className="text-2xl font-extrabold">Submit your answers?</h2>
+              <p className="mt-2 text-[15px] text-[var(--muted)]">
+                You can answer this quiz only once on this phone.
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button type="button" onClick={close} className="btn-quiet flex-1 rounded-xl px-4 py-3.5 text-[15px] font-bold">
+                  Check again
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setConfirming(false);
+                    void onSubmit(choices);
+                  }}
+                  className="btn-primary flex-1 rounded-xl px-4 py-3.5 text-[15px] font-bold"
+                >
+                  Yes, submit
+                </button>
+              </div>
+            </>
+          )}
+        </Sheet>
+      )}
     </section>
   );
 }

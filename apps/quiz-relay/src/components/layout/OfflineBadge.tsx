@@ -1,4 +1,4 @@
-import { CheckCircle2, CloudOff, LoaderCircle, RefreshCw } from "lucide-react";
+import { CheckCircle2, CloudOff, LoaderCircle, RefreshCw } from "../../../../shared/icons";
 
 import { useOfflineStatus } from "../../hooks/useOfflineStatus";
 
@@ -18,7 +18,7 @@ export default function OfflineBadge() {
         type="button"
         onClick={() => void window.carrysyncOffline?.check({ repair: true })}
         title="Offline setup is incomplete. Connect to the internet and retry. Your saved data is safe."
-        className={`${base} bg-amber-100 text-amber-800`}
+        className={`${base} bg-[var(--warn-soft)] text-[var(--warn)]`}
       >
         <RefreshCw size={14} />
         Retry offline setup

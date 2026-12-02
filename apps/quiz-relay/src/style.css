@@ -1,118 +1,42 @@
-
 @import "tailwindcss";
+@import "../../shared/ui.css";
+@source "../../shared";
 
 /* dark: utilities follow the app theme, not the device setting. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* QuizRelay: midnight violet and pumpkin. */
 :root {
-  font-family: "DM Sans", sans-serif;
-
-  /* Light theme */
-  --background: #f8fbef;
+  --background: #faf7ff;
   --surface: #ffffff;
-  --soft-surface: #ecffb6;
-  --text: #00545f;
-  --muted: #52777a;
-  --border: #dce8c6;
-  --primary: #00545f;
-  --primary-hover: #003f48;
-  --accent: #596707;
-  --hover: #f1f9dc;
+  --soft-surface: #efe6ff;
+  --text: #2a1250;
+  --muted: #6c5a8a;
+  --border: #e3d8f4;
+  --hover: #f3ecfd;
+
+  --primary: #3d1a7a;
+  --primary-hover: #34146b;
+  --primary-edge: #1f0a45;
+  --primary-accent: #ffa033;
+  --on-primary: #fff7ec;
+
+  --spark: #ffa033;
+  --spark-deep: #e27700;
+  --on-spark: #2a1250;
+
+  --night: #241046;
+  --on-night: #fff1dd;
+
+  --good: #0b8a5b;
+  --good-soft: #d8f5e6;
+  --bad: #c8344d;
+  --bad-soft: #ffe3e6;
+  --warn: #a15c00;
+  --warn-soft: #fff0cc;
 }
 
-.app-shell.dark {
-  /* Dark theme */
-  --background: #071c20;
-  --surface: #0d292e;
-  --soft-surface: #12363b;
-  --text: #ecffb6;
-  --muted: #a5c3b9;
-  --border: #285057;
-  --primary: #d6fb00;
-  --primary-hover: #ecffb6;
-  --accent: #d6fb00;
-  --hover: #153b40;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
+.app-shell {
   background: var(--background);
   color: var(--text);
-  font-family: "DM Sans", sans-serif;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-/* Smooth theme transitions */
-.app-shell,
-.app-shell * {
-  transition-property:
-    background-color,
-    border-color,
-    color,
-    fill,
-    stroke,
-    box-shadow;
-  transition-duration: 350ms;
-  transition-timing-function: ease-in-out;
-}
-
-/* Theme toggle animation */
-.theme-toggle-icon {
-  transition:
-    transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 250ms ease;
-}
-
-.theme-toggle:hover .theme-toggle-icon {
-  transform: rotate(25deg) scale(1.15);
-}
-
-.app-shell.dark .theme-toggle-icon {
-  transform: rotate(180deg);
-}
-
-@keyframes themeIconEnter {
-  from {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.4);
-  }
-
-  to {
-    opacity: 1;
-    transform: rotate(0deg) scale(1);
-  }
-}
-
-.theme-icon-enter {
-  animation: themeIconEnter 400ms
-    cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.theme-toggle:hover .theme-icon-enter {
-  transform: rotate(20deg) scale(1.1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-shell,
-  .app-shell *,
-  .theme-toggle-icon {
-    transition-duration: 0.01ms;
-  }
-
-  .theme-icon-enter {
-    animation: none;
-  }
 }

@@ -21,6 +21,13 @@ async function navigateFieldLedger(
     .click();
 }
 
+async function navigateQuizRelay(page: Page, name: 'Dashboard' | 'Scan & import') {
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name, exact: true })
+    .click();
+}
+
 async function createMovement(page: Page) {
   await navigateFieldLedger(page, 'Movements');
 
@@ -52,6 +59,8 @@ async function decodeRenderedQr(page: Page) {
   const png = PNG.sync.read(
     await qr.screenshot({
       path: test.info().outputPath('transfer-qr.png'),
+      // Finishes the reveal animation; the code underneath is complete from the start.
+      animations: 'disabled',
     }),
   );
 
@@ -64,9 +73,7 @@ async function decodeRenderedQr(page: Page) {
   expect(decoded).not.toBeNull();
 
   expect(decoded!.data).toBe(
-    await page
-      .getByRole('textbox', { name: 'QR payload', exact: true })
-      .inputValue(),
+    await page.getByLabel('QR payload', { exact: true }).inputValue(),
   );
 
   return decoded!.data;
@@ -77,7 +84,7 @@ async function decodeQuizQr(page: Page) {
 
   await expect(qr).toBeVisible();
 
-  const png = PNG.sync.read(await qr.screenshot());
+  const png = PNG.sync.read(await qr.screenshot({ animations: 'disabled' }));
 
   const decoded = jsQR(
     new Uint8ClampedArray(png.data),
@@ -307,8 +314,10 @@ test('QuizRelay: create quiz, decode QR, duplicate import and validation', async
   expect(payload.length).toBeGreaterThan(0);
 
   await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).not.toBeVisible();
 
   // Review importing the same quiz.
+  await navigateQuizRelay(page, 'Scan & import');
   await page.getByLabel('QR payload').fill(payload);
 
   await page
@@ -336,9 +345,9 @@ test('QuizRelay: create quiz, decode QR, duplicate import and validation', async
     })
     .click();
 
-  await expect(page.getByRole('status')).toContainText(
-    '0 added, 1 duplicate(s), 1 total',
-  );
+  await expect(
+    importStatus(page, '0 added, 1 duplicate(s), 1 total'),
+  ).toBeVisible();
 
   // Invalid payload should be rejected without changing the quiz count.
   await page.getByLabel('QR payload').fill('{broken');
@@ -347,9 +356,9 @@ test('QuizRelay: create quiz, decode QR, duplicate import and validation', async
     .getByRole('button', { name: 'Review import', exact: true })
     .click();
 
-  await expect(page.getByRole('status')).toContainText(
-    'This is not a valid CarrySync QR code.',
-  );
+  await expect(
+    importStatus(page, 'This is not a valid CarrySync QR code.'),
+  ).toBeVisible();
 
   await expect(
     page.getByRole('heading', {
@@ -358,6 +367,7 @@ test('QuizRelay: create quiz, decode QR, duplicate import and validation', async
     }),
   ).not.toBeVisible();
 
+  await navigateQuizRelay(page, 'Dashboard');
   await expect(page.getByTestId('quiz-count')).toHaveText('1');
 
   await page.setViewportSize({ width: 375, height: 812 });
@@ -449,6 +459,7 @@ test('independent FieldLedger devices review without writes, import once, retain
 
     // A FieldLedger payload should be rejected by QuizRelay.
     await b.goto('http://127.0.0.1:5174');
+    await navigateQuizRelay(b, 'Scan & import');
 
     await b.getByLabel('QR payload').fill(payload);
 
@@ -456,10 +467,11 @@ test('independent FieldLedger devices review without writes, import once, retain
       .getByRole('button', { name: 'Review import', exact: true })
       .click();
 
-    await expect(b.getByRole('status')).toContainText(
-      'This QR code belongs to the other app.',
-    );
+    await expect(
+      importStatus(b, 'This QR code belongs to the other app.'),
+    ).toBeVisible();
 
+    await navigateQuizRelay(b, 'Dashboard');
     await expect(b.getByTestId('quiz-count')).toHaveText('0');
 
     expect(errors).toEqual([]);

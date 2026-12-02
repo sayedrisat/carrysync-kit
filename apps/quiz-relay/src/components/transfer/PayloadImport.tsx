@@ -80,12 +80,12 @@ export default function PayloadImport({
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+    <section className="rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
       <div className="mb-4">
-        <h2 className="text-base font-bold text-[var(--text)]">
+        <h2 className="text-lg font-bold">
           Paste a code
         </h2>
-        <p className="mt-1 text-sm text-[var(--muted)]">
+        <p className="mt-1 text-[15px] text-[var(--muted)]">
           No camera? Paste the text of a QuizRelay QR code to review and import it.
         </p>
       </div>
@@ -93,9 +93,9 @@ export default function PayloadImport({
       <form onSubmit={handleReview} className="space-y-3">
         <label
           htmlFor="quiz-payload"
-          className="block text-xs font-bold text-[var(--text)]"
+          className="block text-sm font-semibold"
         >
-          QR payload
+          Code as text
         </label>
 
         <textarea
@@ -108,15 +108,15 @@ export default function PayloadImport({
             setReview(null);
             setStatus("");
           }}
-          rows={5}
-          placeholder="Paste the QR payload here..."
-          className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-xs text-[var(--text)] outline-none focus:border-[var(--primary)]"
+          rows={4}
+          placeholder="Text from the other phone"
+          className="field resize-y font-mono !text-xs"
         />
 
         <button
           type="submit"
           disabled={busy}
-          className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] transition hover:brightness-110 disabled:opacity-60"
+          className="btn-primary rounded-xl px-5 py-3 text-[15px] font-bold"
         >
           {busy ? "Reviewing..." : "Review import"}
         </button>
@@ -128,7 +128,7 @@ export default function PayloadImport({
             type="button"
             disabled={busy || !review.preview.canImport}
             onClick={() => void handleConfirmImport()}
-            className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] transition hover:brightness-110 disabled:opacity-60"
+            className="btn-primary rounded-xl px-5 py-3 text-[15px] font-bold"
           >
             {busy ? "Importing..." : "Confirm import"}
           </button>
@@ -138,7 +138,7 @@ export default function PayloadImport({
       {status && (
         <p
           role="status"
-          className="mt-3 rounded-xl bg-[var(--soft-surface)] px-4 py-3 text-sm font-medium text-[var(--text)]"
+          className="mt-4 rounded-xl bg-[var(--soft-surface)] px-4 py-3 text-[15px] font-medium"
         >
           {status}
         </p>

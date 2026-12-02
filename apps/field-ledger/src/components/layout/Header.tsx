@@ -1,7 +1,7 @@
-
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "../../../../shared/icons";
 
 import OfflineBadge from "./OfflineBadge";
+import { BrandMark } from "./Sidebar";
 
 interface HeaderProps {
   title: string;
@@ -17,52 +17,33 @@ export default function Header({
   toggleTheme,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/85 px-4 py-4 backdrop-blur-xl transition-all duration-500 sm:px-6 lg:px-10">
-      <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4">
-        {/* Page information */}
-        <div className="min-w-0">
-          <h2 className="truncate text-xl font-extrabold tracking-tight text-[var(--text)] transition-colors duration-500 sm:text-2xl">
-            {title}
-          </h2>
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/90 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-10 lg:py-4">
+      <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <BrandMark size={20} className="h-10 w-10 lg:hidden" />
 
-          <p className="mt-1 hidden text-xs text-[var(--muted)] transition-colors duration-500 sm:block">
-            {description}
-          </p>
+          <div key={title} className="swap-in min-w-0">
+            <h2 className="truncate text-xl font-extrabold text-[var(--text)] sm:text-2xl">
+              {title}
+            </h2>
+            <p className="hidden text-sm text-[var(--muted)] sm:block">{description}</p>
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <OfflineBadge />
 
-          {/* Theme toggle */}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${darkMode ? "light" : "dark"} mode`}
             title={`Switch to ${darkMode ? "light" : "dark"} mode`}
-            className="theme-toggle group relative grid h-10 w-10 place-items-center overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--primary)] hover:bg-[var(--hover)] hover:shadow-md active:scale-90"
+            className="grid h-10 w-10 place-items-center rounded-xl text-[var(--text)] hover:bg-[var(--hover)]"
           >
-            <span
-              key={darkMode ? "sun" : "moon"}
-              className="theme-icon-enter absolute"
-            >
-              {darkMode ? (
-                <Sun
-                  size={19}
-                  className="text-amber-400 transition-colors duration-300"
-                />
-              ) : (
-                <Moon
-                  size={19}
-                  className="text-[var(--primary)] transition-colors duration-300"
-                />
-              )}
+            <span key={darkMode ? "sun" : "moon"} className="swap-in">
+              {darkMode ? <Sun size={20} /> : <Moon size={20} />}
             </span>
           </button>
-
-          {/* Brand logo */}
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#ecffb6] text-sm font-black text-[#00545f] shadow-sm transition-all duration-300 hover:rotate-3 hover:scale-105 dark:bg-[#d6fb00]">
-            FL
-          </div>
         </div>
       </div>
     </header>

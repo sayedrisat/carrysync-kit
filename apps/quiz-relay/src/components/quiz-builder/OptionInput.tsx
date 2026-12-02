@@ -1,5 +1,4 @@
-
-import { Check, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "../../../../shared/icons";
 
 interface OptionInputProps {
   option: string;
@@ -24,61 +23,48 @@ export default function OptionInput({
 }: OptionInputProps) {
   return (
     <div
-      className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
+      className={`flex items-center gap-1.5 rounded-xl border-[1.5px] p-1.5 transition-colors duration-200 has-[input:focus]:border-[var(--primary)] ${
         isCorrect
-          ? "border-[var(--primary)] bg-[var(--soft-surface)]"
+          ? "border-[var(--spark-deep)] bg-[color-mix(in_srgb,var(--spark)_18%,var(--surface))]"
           : "border-[var(--border)] bg-[var(--surface)]"
       }`}
     >
-      <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+      <button
+        type="button"
+        onClick={onSelectCorrect}
+        aria-label={isCorrect ? "Correct answer selected" : "Mark as correct answer"}
+        aria-pressed={isCorrect}
+        title="Mark as correct answer"
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg font-module text-xl ${
           isCorrect
-            ? "bg-[var(--primary)] text-[#ecffb6]"
-            : "bg-[var(--hover)] text-[var(--muted)]"
+            ? "bg-[var(--spark)] text-[var(--on-spark)]"
+            : "bg-[var(--hover)] text-[var(--muted)] hover:text-[var(--primary)]"
         }`}
       >
-        {letters[index] ?? index + 1}
-      </span>
+        {isCorrect ? <Check size={20} className="swap-in" /> : (letters[index] ?? index + 1)}
+      </button>
 
       <input
         type="text"
         value={option}
         onChange={(event) => onChange(event.target.value)}
         maxLength={80}
-        placeholder={`Enter option ${letters[index] ?? index + 1}`}
+        placeholder={`Option ${letters[index] ?? index + 1}`}
         aria-label={`Option ${index + 1}`}
-        className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
+        className="min-w-0 flex-1 rounded-md bg-transparent px-2 py-2.5 text-base font-medium outline-none placeholder:text-[var(--muted)]"
       />
 
-      <button
-        type="button"
-        onClick={onSelectCorrect}
-        aria-label={
-          isCorrect
-            ? "Correct answer selected"
-            : "Mark as correct answer"
-        }
-        aria-pressed={isCorrect}
-        title="Mark as correct answer"
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
-          isCorrect
-            ? "bg-[var(--primary)] text-[#ecffb6]"
-            : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--primary)]"
-        }`}
-      >
-        <Check size={16} strokeWidth={2.5} />
-      </button>
-
-      <button
-        type="button"
-        onClick={onRemove}
-        disabled={!canRemove}
-        aria-label={`Remove option ${index + 1}`}
-        title="Remove option"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-red-950/30"
-      >
-        <Trash2 size={15} />
-      </button>
+      {canRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove option ${index + 1}`}
+          title="Remove option"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--bad-soft)] hover:text-[var(--bad)]"
+        >
+          <Trash2 size={15} />
+        </button>
+      )}
     </div>
   );
 }

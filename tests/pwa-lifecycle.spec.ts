@@ -76,7 +76,8 @@ test('updates wait for all old pages, discard only obsolete scoped caches and pr
     await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting?.state)).toBe('installed');
     await page.locator('#offline-retry').click();
     await expect(page.locator('#offline-status')).toContainText('update cached');
-    expect(await page.evaluate(async () => (await caches.keys()).filter((key) => key.startsWith('carrysync-camera-shell:')).sort())).toEqual([
+    // The failed worker removes its own cache asynchronously, possibly after the next update started.
+    await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter((key) => key.startsWith('carrysync-camera-shell:')).sort())).toEqual([
       'carrysync-camera-shell:/carrysync-kit/:test-a', 'carrysync-camera-shell:/carrysync-kit/:test-b',
     ]);
     const url = page.url(); await page.close(); await other.close();

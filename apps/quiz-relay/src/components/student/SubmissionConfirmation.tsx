@@ -1,5 +1,7 @@
 import type { ResponseRecord } from "@carrysync/domain/quiz-relay";
 
+import { AssembledIcon, QrCode } from "../../../../shared/icons";
+import { NightModules } from "../../../../shared/motion";
 import { studentCode } from "../../lib/student-code";
 
 interface SubmissionConfirmationProps {
@@ -14,57 +16,32 @@ export default function SubmissionConfirmation({
   onShare,
 }: SubmissionConfirmationProps) {
   return (
-    <section className="mx-auto max-w-xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 text-center sm:p-8">
-      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--soft-surface)] text-4xl text-[var(--accent)]">
-        ✓
-      </div>
+    <section className="night swap-in mx-auto max-w-xl rounded-[26px] p-6 sm:p-9">
+      <NightModules />
 
-      <span className="rounded-full bg-[var(--hover)] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-        Answers saved
-      </span>
+      <AssembledIcon name="Check" size={84} className="text-[var(--spark)]" />
 
-      <h2 className="mt-5 break-words text-2xl font-bold text-[var(--text)]">
-        {title}
-      </h2>
-
-      <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-        Your answers are saved on this device. Show them to your teacher as a QR code.
+      <h2 className="mt-5 text-3xl font-extrabold sm:text-4xl">Answers saved</h2>
+      <p className="mt-2 break-words text-[15px] opacity-80">
+        {title}, {new Date(response.submittedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
       </p>
 
-      <div className="my-7 rounded-2xl bg-[var(--hover)] p-5 text-left">
-        <div className="flex justify-between gap-3 py-2 text-sm">
-          <span className="text-[var(--muted)]">Your student code</span>
-          <strong className="font-mono text-[var(--text)]">
-            {studentCode(response.participantId)}
-          </strong>
-        </div>
-
-        <div className="flex justify-between gap-3 py-2 text-sm">
-          <span className="text-[var(--muted)]">Questions answered</span>
-          <strong className="text-[var(--text)]">
-            {response.answers.length}
-          </strong>
-        </div>
-
-        <div className="flex justify-between gap-3 py-2 text-sm">
-          <span className="text-[var(--muted)]">Submitted</span>
-          <strong className="text-[var(--text)]">
-            {new Date(response.submittedAt).toLocaleString()}
-          </strong>
-        </div>
+      <div className="mt-7">
+        <span className="block text-sm opacity-80">Your student code</span>
+        <strong className="mt-1 block font-module text-[40px] font-semibold leading-none tracking-wide text-[var(--spark)]">
+          {studentCode(response.participantId)}
+        </strong>
+        <p className="mt-2 text-sm opacity-80">Tell it to your teacher. Your score appears under this code.</p>
       </div>
 
       <button
         type="button"
         onClick={onShare}
-        className="w-full rounded-xl bg-[var(--primary)] px-5 py-4 font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+        className="btn-spark mt-8 inline-flex w-full items-center justify-center gap-2.5 rounded-xl px-5 py-4 text-base font-bold"
       >
+        <QrCode size={20} />
         Share my answers
       </button>
-
-      <p className="mt-4 text-xs text-[var(--muted)]">
-        Your teacher grades the quiz and sees your score under your student code.
-      </p>
     </section>
   );
 }

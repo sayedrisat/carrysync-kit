@@ -1,5 +1,7 @@
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+
+import { Loader, Sheet, Toast, type ToastMessage } from "../../shared/motion";
 
 import Sidebar, { type AppPage } from "./components/layout/Sidebar";
 import Header from "./components/layout/Header";
@@ -12,7 +14,9 @@ import SyncPage from "./components/features/qr-sync/SyncPage";
 
 import { useInventory } from "./hooks/useInventory";
 
-import type { MovementDraft } from "./components/features/inventory/components/ProductForm";
+import ProductForm, {
+  type MovementDraft,
+} from "./components/features/inventory/components/ProductForm";
 
 const pageInfo: Record<
   AppPage,
@@ -20,23 +24,23 @@ const pageInfo: Record<
 > = {
   dashboard: {
     title: "Overview",
-    description: "Here's what's happening with your inventory today.",
+    description: "What you have, and what changed.",
   },
   inventory: {
     title: "Inventory",
-    description: "Manage and monitor your products.",
+    description: "Every product on this device.",
   },
   movements: {
     title: "Movements",
-    description: "Track incoming and outgoing stock.",
+    description: "Stock going in and out.",
   },
   history: {
-    title: "Movement history",
-    description: "Review your complete inventory activity.",
+    title: "History",
+    description: "Every record, day by day.",
   },
   sync: {
     title: "QR Sync",
-    description: "Transfer inventory data between devices.",
+    description: "Send and receive records with no network.",
   },
 };
 
@@ -57,8 +61,21 @@ function App() {
     error,
   } = useInventory();
 
+  // The stock form can be opened from any page.
+  const [stockForm, setStockForm] = useState<{
+    direction: "in" | "out";
+    productId?: string;
+  } | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
+  const closeStockForm = useCallback(() => setStockForm(null), []);
+
   // Theme toggle
   const toggleTheme = () => {
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    setTimeout(() => root.classList.remove("theme-switching"), 350);
+
     setDarkMode((previous) => {
       const next = !previous;
 
@@ -79,31 +96,32 @@ function App() {
       );
     }
 
-    await service.recordMovement(draft);
+    const { movement } = await service.recordMovement(draft);
+
+    setStockForm(null);
+    setToast({
+      id: Date.now(),
+      icon: "Check",
+      title: `${movement.productLabel}: ${movement.direction === "in" ? "+" : "−"}${movement.quantity}`,
+      detail: `${movement.balanceAfter.toLocaleString()} left in stock`,
+    });
+  };
+
+  const navigate = (page: AppPage) => {
+    setActivePage(page);
+    window.scrollTo({ top: 0 });
   };
 
   const { title, description } = pageInfo[activePage];
 
   return (
     <div className={`app-shell min-h-screen ${darkMode ? "dark" : ""}`}>
-      {/* Responsive Sidebar */}
       <Sidebar
         activePage={activePage}
-        onNavigate={setActivePage}
+        onNavigate={navigate}
       />
 
-      {/* Main content */}
-      <main
-        className="
-          min-h-screen
-          bg-[var(--background)]
-          pt-16
-          transition-colors duration-300
-          lg:ml-[250px]
-          lg:pt-0
-        "
-      >
-        {/* Page Header */}
+      <main className="min-h-screen pb-28 lg:ml-[250px] lg:pb-10">
         <Header
           title={title}
           description={description}
@@ -111,78 +129,86 @@ function App() {
           toggleTheme={toggleTheme}
         />
 
-        {/* Page Content */}
-        <div
-          className="
-            relative isolate mx-auto
-            min-h-screen w-full max-w-[1500px]
-            px-4 py-5
-            sm:px-6 sm:py-6
-            lg:px-8 lg:py-9
-            xl:px-10
-          "
-        >
-          <div className="relative z-10">
+        <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 sm:py-7 lg:px-10">
+          {loading ? (
+            <div className="grid min-h-[320px] place-items-center">
+              <Loader label="Opening your stock" />
+            </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="rounded-2xl bg-[var(--out-soft)] p-5 text-[15px] font-medium text-[var(--out)]"
+            >
+              {error}
+            </div>
+          ) : (
+            <>
+              {activePage === "dashboard" && (
+                <DashboardPage
+                  products={products}
+                  warnings={warnings}
+                  history={history}
+                  onNavigate={navigate}
+                  onAddStock={() => setStockForm({ direction: "in" })}
+                  onRemoveStock={() => setStockForm({ direction: "out" })}
+                />
+              )}
 
-            {/* Loading State */}
-            {loading ? (
-              <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 text-sm text-[var(--muted)]">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--primary)]" />
+              {activePage === "inventory" && (
+                <InventoryPage
+                  products={products}
+                  onRecord={(productId) =>
+                    setStockForm(
+                      productId
+                        ? { direction: "in", productId }
+                        : { direction: "in" }
+                    )
+                  }
+                />
+              )}
 
-                Loading your inventory...
-              </div>
-            ) : error ? (
-              /* Error State */
-              <div
-                role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
-              >
-                {error}
-              </div>
-            ) : (
-              <>
-                {/* Dashboard */}
-                {activePage === "dashboard" && (
-                  <DashboardPage
-                    products={products}
-                    warnings={warnings}
-                    history={history}
-                    onNavigate={setActivePage}
-                    onAddStock={() => setActivePage("movements")}
-                    onRemoveStock={() => setActivePage("movements")}
-                  />
-                )}
+              {activePage === "movements" && (
+                <MovementsPage
+                  history={history}
+                  onRecord={() => setStockForm({ direction: "in" })}
+                />
+              )}
 
-                {/* Inventory */}
-                {activePage === "inventory" && (
-                  <InventoryPage
-                    products={products}
-                    warnings={warnings}
-                    onRecordMovement={handleRecordMovement}
-                  />
-                )}
+              {activePage === "history" && (
+                <HistoryPage history={history} />
+              )}
 
-                {/* Movements */}
-                {activePage === "movements" && (
-                  <MovementsPage
-                    products={products}
-                    history={history}
-                    onRecordMovement={handleRecordMovement}
-                  />
-                )}
-
-                {/* History */}
-                {activePage === "history" && (
-                  <HistoryPage history={history} />
-                )}
-
-                {/* QR Sync */}
-                {activePage === "sync" && <SyncPage />}
-              </>
-            )}
-          </div>
+              {activePage === "sync" && <SyncPage />}
+            </>
+          )}
         </div>
       </main>
+
+      {stockForm && (
+        <Sheet
+          labelledBy="stock-form-title"
+          onClose={closeStockForm}
+          className="sm:max-w-[460px]"
+        >
+          {(close) => (
+            <>
+              <h2 id="stock-form-title" className="mb-5 text-2xl font-extrabold">
+                Record movement
+              </h2>
+
+              <ProductForm
+                products={products}
+                initialDirection={stockForm.direction}
+                initialProductId={stockForm.productId}
+                onSubmit={handleRecordMovement}
+                onCancel={close}
+              />
+            </>
+          )}
+        </Sheet>
+      )}
+
+      {toast && <Toast key={toast.id} toast={toast} onDone={clearToast} />}
     </div>
   );
 }

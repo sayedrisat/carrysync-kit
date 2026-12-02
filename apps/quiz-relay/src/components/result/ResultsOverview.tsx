@@ -1,5 +1,7 @@
 import type { QuizResults } from "@carrysync/domain/quiz-relay";
 
+import { NightModules, RollingNumber } from "../../../../shared/motion";
+
 interface ResultsOverviewProps {
   results: QuizResults;
 }
@@ -8,26 +10,31 @@ export default function ResultsOverview({ results }: ResultsOverviewProps) {
   const { summary, questionCount } = results;
   const graded = summary.countedCount > 0;
 
-  const stats = [
-    { label: "Students graded", value: String(summary.countedCount) },
-    { label: "Average score", value: graded ? `${summary.averagePercent}%` : "–" },
-    { label: "Highest", value: graded ? `${summary.highestScore}/${questionCount}` : "–" },
-    { label: "Lowest", value: graded ? `${summary.lowestScore}/${questionCount}` : "–" },
-  ];
-
   return (
-    <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
-        >
-          <dt className="text-sm font-medium text-[var(--muted)]">{stat.label}</dt>
-          <dd className="mt-2 text-2xl font-extrabold text-[var(--text)] sm:text-3xl">
-            {stat.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <section className="night rounded-[26px] p-6 sm:p-8">
+      <NightModules />
+
+      <div>
+        <p className="font-module text-[84px] font-semibold leading-[0.85] text-[var(--spark)] sm:text-[104px]">
+          {graded ? <><RollingNumber value={summary.averagePercent} />%</> : "–"}
+        </p>
+        <p className="mt-3 font-display text-xl font-bold">Average score</p>
+      </div>
+
+      <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+        <Fact label="Students graded" value={String(summary.countedCount)} />
+        {graded && <Fact label="Highest" value={`${summary.highestScore}/${questionCount}`} />}
+        {graded && <Fact label="Lowest" value={`${summary.lowestScore}/${questionCount}`} />}
+      </dl>
+    </section>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-sm opacity-80">{label}</dt>
+      <dd className="mt-0.5 font-module text-3xl font-semibold leading-none">{value}</dd>
+    </div>
   );
 }
