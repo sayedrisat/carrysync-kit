@@ -1,19 +1,13 @@
-
 import { useState, type FormEvent } from "react";
+import type { QuizImportPreview } from "@carrysync/domain/quiz-relay";
 
+import { errorText } from "../../lib/errors";
 import { getQuizRelay } from "../../services/carrysync";
+import ImportPreview from "./ImportPreview";
 
 interface PayloadImportProps {
-  onImported?: () => void;
+  onImported?: (preview: QuizImportPreview) => void;
 }
-
-type QuizRelayService = Awaited<
-  ReturnType<typeof getQuizRelay>
->["service"];
-
-type ImportPreview = Awaited<
-  ReturnType<QuizRelayService["previewImport"]>
->;
 
 export default function PayloadImport({
   onImported,
@@ -23,7 +17,7 @@ export default function PayloadImport({
   const [status, setStatus] = useState("");
   const [review, setReview] = useState<{
     payload: string;
-    preview: ImportPreview;
+    preview: QuizImportPreview;
   } | null>(null);
 
   async function handleReview(event: FormEvent<HTMLFormElement>) {
@@ -50,13 +44,8 @@ export default function PayloadImport({
 
       setStatus("Import review ready.");
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Unable to preview payload.";
-
       setReview(null);
-      setStatus(message);
+      setStatus(errorText(error));
     } finally {
       setBusy(false);
     }
@@ -82,27 +71,22 @@ export default function PayloadImport({
 
       setReview(null);
       setPayload("");
-      onImported?.();
+      onImported?.(review.preview);
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Unable to import payload.";
-
-      setStatus(message);
+      setStatus(errorText(error));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
       <div className="mb-4">
         <h2 className="text-base font-bold text-[var(--text)]">
-          Import a quiz
+          Paste a code
         </h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Paste a QuizRelay QR payload to review and import it.
+          No camera? Paste the text of a QuizRelay QR code to review and import it.
         </p>
       </div>
 
@@ -118,6 +102,7 @@ export default function PayloadImport({
           id="quiz-payload"
           aria-label="QR payload"
           value={payload}
+          readOnly={busy}
           onChange={(event) => {
             setPayload(event.target.value);
             setReview(null);
@@ -138,29 +123,16 @@ export default function PayloadImport({
       </form>
 
       {review && (
-        <div className="mt-4 rounded-xl border border-[var(--border)] p-4">
-          <h3 className="font-semibold text-[var(--text)]">
-            Import review
-          </h3>
-
-          <div className="mt-2 space-y-1 text-sm text-[var(--muted)]">
-            <p>New quizzes: {review.preview.newQuizCount}</p>
-            <p>New responses: {review.preview.newResponseCount}</p>
-            <p>
-              Duplicate events: {review.preview.duplicateEvents.length}
-            </p>
-            <p>Conflicts: {review.preview.conflicts.length}</p>
-          </div>
-
+        <ImportPreview preview={review.preview}>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !review.preview.canImport}
             onClick={() => void handleConfirmImport()}
-            className="mt-4 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] transition hover:brightness-110 disabled:opacity-60"
+            className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-[#ecffb6] transition hover:brightness-110 disabled:opacity-60"
           >
             {busy ? "Importing..." : "Confirm import"}
           </button>
-        </div>
+        </ImportPreview>
       )}
 
       {status && (

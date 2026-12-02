@@ -17,7 +17,7 @@ declare global {
   }
 }
 /** Synthesized grayscale QR video, not physical-camera/two-phone evidence. */
-export async function withCamera(text: string, run: (page: Page, context: BrowserContext, requests: string[]) => Promise<void>, allowedOrigin = 'http://127.0.0.1:5176') {
+export async function withCamera(text: string, run: (page: Page, context: BrowserContext, requests: string[]) => Promise<void>, allowedOrigin = 'http://127.0.0.1:5176', deviceScaleFactor = 1) {
   const directory = await mkdtemp(join(tmpdir(), 'carrysync-camera-fixture-'));
   const movie = join(directory, 'qr.y4m');
   const png = PNG.sync.read(await QRCode.toBuffer(text, { type: 'png', width: 520, margin: 4, errorCorrectionLevel: 'M' }));
@@ -37,7 +37,7 @@ export async function withCamera(text: string, run: (page: Page, context: Browse
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${movie}`],
   });
   try {
-    const context = await browser.newContext({ permissions: ['camera'] });
+    const context = await browser.newContext({ permissions: ['camera'], deviceScaleFactor });
     const requests: string[] = [];
     await context.route('**/*', async (route) => {
       const url = route.request().url();

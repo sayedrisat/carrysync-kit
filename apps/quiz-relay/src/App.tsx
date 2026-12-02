@@ -1,309 +1,188 @@
-import { useEffect, useState } from 'react';
+import { useState } from "react";
 
-import type {
-  QuizDraft,
-  TeacherQuizSummary,
-} from '@carrysync/domain/quiz-relay';
-
-import { getQuizRelay } from './services/carrysync';
-import Sidebar from './components/layout/Sidebar';
-import Topbar from './components/layout/Topbar';
-import PageHeader from './components/layout/PageHeader';
 import DashboardOverview from "./components/dashboard/DashboardOverview";
-import QuizForm from "./components/quiz-builder/QuizForm";
+import PageHeader from "./components/layout/PageHeader";
+import Sidebar, { type Page } from "./components/layout/Sidebar";
+import Topbar from "./components/layout/Topbar";
 import type { BuilderQuestion } from "./components/quiz-builder/QuestionCard";
+import QuizForm from "./components/quiz-builder/QuizForm";
+import ResultsPage from "./components/result/ResultsPage";
+import StudentPage from "./components/student/StudentPage";
+import ImportPage from "./components/transfer/ImportPage";
 import PayloadImport from "./components/transfer/PayloadImport";
+import QrShareDialog, { type ShareRequest } from "./components/transfer/QrShareDialog";
+import { useQuizzes } from "./hooks/useQuizzes";
+import { publishErrorText } from "./lib/errors";
 
-type QuestionDraft = BuilderQuestion;
+const pageTitles: Record<Page, string> = {
+  dashboard: "Dashboard",
+  create: "Quiz builder",
+  import: "Import",
+  student: "My quizzes",
+  results: "Results",
+};
 
-type Page = 'dashboard' | 'create' ;
-
-type QuizRelayService = Awaited<
-  ReturnType<typeof getQuizRelay>
->['service'];
-
-type QuizQrBatches = Awaited<
-  ReturnType<QuizRelayService['prepareQuizExport']>
->;
-
-const createQuestion = (): QuestionDraft => ({
-  prompt: '',
-  options: ['', ''],
+const createQuestion = (): BuilderQuestion => ({
+  prompt: "",
+  options: ["", ""],
   correctOptionIndex: 0,
 });
 
 export default function App() {
+  const { service, quizzes, error, retry } = useQuizzes();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activePage, setActivePage] = useState<Page>('dashboard');
+  // `visit` remounts a page on every navigation, so it always opens fresh.
+  const [route, setRoute] = useState<{ page: Page; quizId: string | null; visit: number }>({
+    page: "dashboard",
+    quizId: null,
+    visit: 0,
+  });
 
-  const [title, setTitle] = useState('');
-  const [questions, setQuestions] = useState<QuestionDraft[]>([
-    createQuestion(),
-  ]);
-
-  const [quizzes, setQuizzes] = useState<TeacherQuizSummary[]>([]);
-  const [status, setStatus] = useState('Welcome to QuizRelay.');
-  
+  const [title, setTitle] = useState("");
+  const [questions, setQuestions] = useState<BuilderQuestion[]>([createQuestion()]);
+  const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  
-type QrModalState = {
-  title: string;
-  batches: QuizQrBatches;
-  loading: boolean;
-  error: string | null;
-};
 
-const [qrModal, setQrModal] = useState<QrModalState | null>(null);
+  const [share, setShare] = useState<ShareRequest | null>(null);
 
+  function navigateTo(page: Page, quizId: string | null = null) {
+    setRoute((previous) => ({ page, quizId, visit: previous.visit + 1 }));
+    setSidebarOpen(false);
+    window.scrollTo({ top: 0 });
+  }
 
-  // Load quizzes from the QuizRelay service.
-  useEffect(() => {
-    let active = true;
-
-    async function loadQuizzes() {
-      try {
-const { service } = await getQuizRelay();
-const result = await service.listQuizzes();
-        if (active) {
-          setQuizzes(result);
-        }
-      } catch {
-        if (active) {
-          setStatus('Unable to load quizzes right now.');
-        }
-      }
-    }
-
-    void loadQuizzes();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-
-  // Publish quiz using the actual QuizRelay service.
   async function publishQuiz() {
-    const cleanTitle = title.trim();
-
-    if (!cleanTitle) {
-      setStatus('Please enter a quiz title.');
-      return;
-    }
-
-    const draft: QuizDraft = {
-      title: cleanTitle,
-      questions: questions.map((question) => ({
-        prompt: question.prompt.trim(),
-        options: question.options.map((option) => option.trim()),
-        correctOptionIndex: question.correctOptionIndex,
-      })),
-    };
+    if (!service) return;
 
     setBusy(true);
+    setStatus("");
 
     try {
-const { service } = await getQuizRelay();
-
-const published = await service.publishQuiz(draft);
-
-const updatedQuizzes = await service.listQuizzes();
-
-  setQuizzes(updatedQuizzes);
-
-      setStatus(
-        `Quiz published successfully! ${published.bytes} bytes ready for QR export.`,
-      );
-
-      setTitle('');
+      await service.publishQuiz({ title, questions });
+      setTitle("");
       setQuestions([createQuestion()]);
-      setActivePage('dashboard');
-    } catch (error) {
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : 'Unable to publish quiz.',
-      );
+      navigateTo("dashboard");
+    } catch (cause) {
+      setStatus(publishErrorText(cause));
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleShowQr(quizId: string, title: string) {
-  setQrModal({
-    title,
-    batches: [],
-    loading: true,
-    error: null,
-  });
+  function renderPage() {
+    if (!service) {
+      return error ? (
+        <div role="alert" className="rounded-xl bg-red-100 p-5 text-sm text-red-700">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="mt-3 rounded-lg border border-red-300 px-4 py-2 font-semibold"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <p className="py-16 text-center text-sm text-[var(--muted)]">Loading QuizRelay...</p>
+      );
+    }
 
-  try {
-    const { service } = await getQuizRelay();
-    const batches = await service.prepareQuizExport(quizId);
+    switch (route.page) {
+      case "dashboard":
+        return (
+          <div className="space-y-8">
+            <DashboardOverview
+              quizzes={quizzes}
+              onCreateQuiz={() => navigateTo("create")}
+              onScan={() => navigateTo("import")}
+              onAnswer={(quizId) => navigateTo("student", quizId)}
+              onShowResults={(quizId) => navigateTo("results", quizId)}
+              onShowQr={(quizId, quizTitle) =>
+                setShare({
+                  title: "Share quiz",
+                  subtitle: quizTitle,
+                  hint: "Students scan this code to receive the quiz. It does not contain the answers.",
+                  load: () => service.prepareQuizExport(quizId),
+                })
+              }
+            />
 
-    setQrModal({
-      title,
-      batches,
-      loading: false,
-      error: null,
-    });
-  } catch (error) {
-    setQrModal({
-      title,
-      batches: [],
-      loading: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Unable to generate quiz QR code.",
-    });
-  }
-}
+            <PayloadImport />
+          </div>
+        );
 
+      case "create":
+        return (
+          <div className="mx-auto w-full max-w-5xl space-y-6">
+            <PageHeader
+              title="Create a new quiz"
+              description="Add your questions, set the correct answers, and publish your quiz when it is ready."
+            />
 
-  function navigateTo(page: Page) {
-    setActivePage(page);
-    setSidebarOpen(false);
+            <QuizForm
+              title={title}
+              questions={questions}
+              onTitleChange={setTitle}
+              onQuestionsChange={setQuestions}
+              onSubmit={() => void publishQuiz()}
+              busy={busy}
+              status={status}
+            />
+          </div>
+        );
+
+      case "import":
+        return <ImportPage service={service} onNavigate={navigateTo} />;
+
+      case "student":
+        return (
+          <StudentPage
+            service={service}
+            quizzes={quizzes}
+            initialQuizId={route.quizId}
+            onScan={() => navigateTo("import")}
+            onShare={setShare}
+          />
+        );
+
+      case "results":
+        return (
+          <ResultsPage
+            service={service}
+            quizzes={quizzes}
+            initialQuizId={route.quizId}
+            onScan={() => navigateTo("import")}
+            onCreateQuiz={() => navigateTo("create")}
+          />
+        );
+    }
   }
 
   return (
-<div className="app-shell min-h-screen bg-[var(--background)] text-[var(--text)]">
-        {/* Sidebar */}
+    <div className="app-shell min-h-screen bg-[var(--background)] text-[var(--text)]">
       <Sidebar
-        activePage={activePage}
+        activePage={route.page}
         onNavigate={navigateTo}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />
 
-      {/* Main application */}
       <div className="min-h-screen lg:pl-64">
-        {/* Topbar */}
         <Topbar
-          title={
-            activePage === 'dashboard'
-              ? 'Dashboard'
-              : 'Quiz builder'
-          }
+          title={pageTitles[route.page]}
           onMenuClick={() => setSidebarOpen(true)}
-          onCreateQuiz={() => navigateTo('create')}
+          onCreateQuiz={() => navigateTo("create")}
         />
 
-        <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8">
-          <div className="page-content">
-
-{activePage === "dashboard" ? (
-  <>
-    <DashboardOverview
-      quizzes={quizzes}
-      onCreateQuiz={() => navigateTo("create")}
-      onShowQr={handleShowQr}
-    />
-
-<PayloadImport
-  onImported={() => {
-    void (async () => {
-      const { service } = await getQuizRelay();
-      const updatedQuizzes = await service.listQuizzes();
-      setQuizzes(updatedQuizzes);
-    })();
-  }}
-/>
-  </>
-) : (
-  <div className="mx-auto w-full max-w-5xl space-y-6">
-    <PageHeader
-      title="Create a new quiz"
-      description="Add your questions, set the correct answers, and publish your quiz when it is ready."
-    />
-
-    <QuizForm
-      title={title}
-      questions={questions}
-      onTitleChange={setTitle}
-      onQuestionsChange={setQuestions}
-      onSubmit={publishQuiz}
-      busy={busy}
-      status={status}
-    />
-  </div>
-)}
-
-
+        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
+          <div key={route.visit} className="page-content">
+            {renderPage()}
           </div>
         </main>
       </div>
-      {/* Quiz QR Code Modal */}
-{qrModal && (
-  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="qr-modal-title"
-      className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2
-            id="qr-modal-title"
-            className="text-xl font-bold text-[var(--text)]"
-          >
-            Share quiz
-          </h2>
 
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            {qrModal.title}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setQrModal(null)}
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-[var(--muted)] hover:bg-[var(--hover)]"
-        >
-          Close
-        </button>
-      </div>
-
-      {qrModal.loading ? (
-        <div className="flex flex-col items-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--border)] border-t-[var(--primary)]" />
-          <p className="mt-4 text-sm text-[var(--muted)]">
-            Generating quiz QR code...
-          </p>
-        </div>
-      ) : qrModal.error ? (
-        <div className="mt-6 rounded-xl bg-red-100 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
-          {qrModal.error}
-        </div>
-      ) : (
-        <div className="mt-6 space-y-5">
-          <p className="text-center text-sm text-[var(--muted)]">
-            Students can scan these QR codes to import the quiz.
-          </p>
-{qrModal.batches.map(
-  (batch: QuizQrBatches[number], index: number) => (
-    <div
-      key={index}
-      className="flex flex-col items-center rounded-xl border border-[var(--border)] bg-white p-5"
-    >
-      <img
-        src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(batch.svg)}`}
-        alt="CarrySync transfer QR"
-        className="h-56 w-56 max-w-full object-contain"
-      />
-
-      <p className="mt-3 text-xs font-semibold text-gray-600">
-        QR Code {index + 1} of {qrModal.batches.length}
-      </p>
-    </div>
-  ),
-)}
-        </div>
-      )}
-    </div>
-  </div>
-)}
+      {share && <QrShareDialog request={share} onClose={() => setShare(null)} />}
     </div>
   );
 }

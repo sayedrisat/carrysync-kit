@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, ScanLine } from "lucide-react";
 import type { TeacherQuizSummary } from "@carrysync/domain/quiz-relay";
 
 import StatsCards from "./StatsCards";
@@ -7,12 +7,18 @@ import RecentQuizzes from "./RecentQuizzes";
 interface DashboardOverviewProps {
   quizzes: TeacherQuizSummary[];
   onCreateQuiz: () => void;
+  onScan: () => void;
+  onAnswer: (quizId: string) => void;
+  onShowResults: (quizId: string) => void;
   onShowQr: (quizId: string, title: string) => void;
 }
 
 export default function DashboardOverview({
   quizzes,
   onCreateQuiz,
+  onScan,
+  onAnswer,
+  onShowResults,
   onShowQr,
 }: DashboardOverviewProps) {
   return (
@@ -35,14 +41,25 @@ export default function DashboardOverview({
             and collect answers without needing an internet connection.
           </p>
 
-          <button
-            type="button"
-            onClick={onCreateQuiz}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#d6fb00] px-5 py-3 text-sm font-extrabold text-[#00545f] transition-all hover:bg-[#ecffb6] active:scale-95"
-          >
-            <Plus size={17} />
-            Create a quiz
-          </button>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={onCreateQuiz}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#d6fb00] px-5 py-3 text-sm font-extrabold text-[#00545f] transition-all hover:bg-[#ecffb6] active:scale-95"
+            >
+              <Plus size={17} />
+              Create a quiz
+            </button>
+
+            <button
+              type="button"
+              onClick={onScan}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#ecffb6]/40 px-5 py-3 text-sm font-extrabold text-[#ecffb6] transition-all hover:bg-[#ecffb6]/10 active:scale-95"
+            >
+              <ScanLine size={17} />
+              Scan a QR code
+            </button>
+          </div>
         </div>
       </section>
 
@@ -53,6 +70,8 @@ export default function DashboardOverview({
         <RecentQuizzes
           quizzes={quizzes}
           onCreateQuiz={onCreateQuiz}
+          onAnswer={onAnswer}
+          onShowResults={onShowResults}
           onShowQr={onShowQr}
         />
       </div>

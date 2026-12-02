@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: utilities follow the in-app theme toggle, not the device setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   font-family: "DM Sans", sans-serif;
 

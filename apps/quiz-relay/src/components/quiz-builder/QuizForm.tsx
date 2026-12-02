@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import QuestionCard, {
   type BuilderQuestion,
 } from "./QuestionCard";
-import QuizPreview from "./QuizPreveiw";
+import QuizPreview from "./QuizPreview";
 
 interface QuizFormProps {
   title: string;
