@@ -4,7 +4,7 @@ FieldLedger and QuizRelay business logic on top of the unchanged `@carrysync/cor
 
 | Entry | Contents | Browser APIs |
 | --- | --- | --- |
-| `@carrysync/domain` | `DomainError`, `describeError`, `measureExport`, `planExportBatches`, `renderExportPlan`, `previewImport`, `sortChronologically` | none |
+| `@carrysync/domain` | `DomainError`, `describeError`, `measureExport`, `planExportBatches`, `renderExportPlan`, `previewImport`, `toCsv`, `sortChronologically` | none |
 | `@carrysync/domain/field-ledger` | movement builder, inventory/history projections, `createFieldLedgerService` | none |
 | `@carrysync/domain/quiz-relay` | quiz preparation, student views, answers, grading, `InMemoryAnswerKeyStore`, `createQuizRelayService` | none |
 | `@carrysync/domain/indexeddb` | `openFieldLedger`, `openQuizRelay`, `IndexedDbAnswerKeyStore` | IndexedDB (Dexie) |
@@ -19,6 +19,7 @@ FieldLedger and QuizRelay business logic on top of the unchanged `@carrysync/cor
   - `quizId` is a fresh UUID. The participant is the persistent `deviceId` (pseudonymous, not authentication; one student per device).
   - A device can submit once per quiz (`ALREADY_SUBMITTED`). When grading, the earliest *valid* response per participant (by `createdAt`, then event ID) counts. Later ones are `superseded`; quiz-inconsistent ones are `invalid` and never count.
   - Two different quizzes sharing a `quizId` are `AMBIGUOUS_QUIZ`. Responses for absent quizzes are listed by `listUnmatchedResponses`.
+- **CSV export:** `toCsv(headers, rows)` (root entry) encodes a table as RFC 4180 CSV: quoting only for `,` `"` CR LF, embedded quotes doubled, every record CRLF-terminated including the last, exactly one leading U+FEFF (pass the string to the Blob unchanged), and a `'` prefix on text cells whose trimmed value starts with `=`, `+`, `-` or `@`; numbers stay `String(n)`. FieldLedger exports the filtered history (`Product, Change, Balance after, Date, Source, Record ID`); QuizRelay exports `results.counted` (`Student, Score, Total, Percent, Submitted at, Q1..Qn`, student as `"Student " + studentCode(participantId)`). Dates are local `YYYY-MM-DD HH:mm`; downloads are local Blobs with the object URL revoked after 30 s. Empty headers, row-length mismatch or non-finite numbers throw `DomainError('INVALID_INPUT', { field: 'headers' | 'rows' })`. Verified by property/unit tests and Playwright download tests; **not yet opened in Excel on a real device**.
 - **Errors:** `DomainError` has a `code` and payload-free `details` (`field`, `eventId`, `quizId`, `questionId`, `productKey`, `bytes`, `limit`, `available`). `describeError(error)` gives safe display text for domain, core and camera errors.
 
 ## JavaScript / JSX integration
