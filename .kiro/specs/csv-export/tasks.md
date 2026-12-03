@@ -1,28 +1,48 @@
 # Tasks: CSV Export
 
-- [ ] **1** Implement `toCsv(headers, rows)` in `packages/carrysync-domain/src/csv.ts` (RFC 4180
-  quoting, CRLF, UTF-8 BOM, formula neutralisation for `= + - @`, numbers stay numeric,
-  length-mismatch validation) and export it from `src/index.ts`.
-  - Verification: unit tests below green; `npm run check` passes.
+- [x] **1** Implement `toCsv(headers, rows)` in `packages/carrysync-domain/src/csv.ts` (exactly one
+  leading U+FEFF, CRLF after every record including the last, RFC 4180 quoting only on content,
+  `'`-prefix for `= + - @`, numbers as `String(n)`, `DomainError('INVALID_INPUT', { field })` for
+  empty headers / row-length mismatch / non-finite numbers) and export it from `src/index.ts`.
+  - Verification: task-2 tests green; `npm run check` passes.
 
-- [ ] **2** Add `packages/carrysync-domain/tests/csv.test.ts`: unit cases (quoting, quote-doubling,
-  CRLF, BOM, Bangla round-trip, formula neutralisation incl. headers, number pass-through,
-  NaN/Infinity and length-mismatch rejection) plus the fast-check round-trip property with the
-  `'`-prefix allowance.
-  - Verification: `vitest --run` for the domain package passes; counterexamples preserved on failure.
+- [x] **2** Add `packages/carrysync-domain/tests/csv.test.ts`: unit cases (quoting, quote-doubling,
+  CRLF incl. last record, single BOM, Bangla round-trip, neutralisation incl. headers, number
+  pass-through, all `INVALID_INPUT` variants) plus the fast-check round-trip property — fixed seed,
+  ≥300 runs, non-empty headers, uniform row length, `fc.string({ unit: 'binary' })` mixed with
+  `, " CR LF = + - @ '`/space/Bangla strings and `fc.double({ noNaN: true, noDefaultInfinity: true })`
+  + integers, expected cells computed from the generator (never stripping `'` by guessing), parser
+  keeps empty records and strips one BOM.
+  - Verification: `vitest --run` for the domain package passes; counterexamples preserved.
 
-- [ ] **3** FieldLedger: add a "Download CSV" button on the History page (visible with the current
-  search/origin filter) and a small `download` helper in app-local code; export the displayed
-  movements via `toCsv`.
-  - Verification: `npm run check` passes; manual click downloads a CSV that opens in a spreadsheet
-    with correct Bangla and neutralised cells.
+- [ ] **3** FieldLedger: add `apps/shared/download.ts` (Blob passthrough — no extra BOM — object URL
+  revoked after 30s), a Download icon in `apps/shared/icon-art.ts` and `icons.tsx` (10×10 module
+  style), and a "Download CSV" button on the History page exporting the shared filtered movement
+  list in display order with columns `Product, Change, Balance after, Date, Source, Record ID`
+  (dates `YYYY-MM-DD HH:mm`, local time; button hidden when no rows). Add one Playwright test that
+  clicks the button, reads the downloaded file and checks its contents (BOM, headers, rows,
+  CRLF).
+  - Verification: `npm run check` passes; the Playwright test green; manual spreadsheet open with
+    correct Bangla and neutralised cells.
 
-- [ ] **4** QuizRelay: add a "Download CSV" button on the Results page (selected quiz) and the same
-  app-local `download` helper; export one row per student code via `toCsv`.
-  - Verification: same as task 3, for submissions keyed by student code.
+- [ ] **4** QuizRelay: reuse `apps/shared/download.ts` and the Download icon; add a "Download CSV"
+  button on the Results page exporting `results.counted` only, one row per student, columns
+  `Student, Score, Total, Percent, Submitted at, Q1..Qn` (`Correct`/`Wrong`), student cell
+  `"Student " + participantId`, dates `YYYY-MM-DD HH:mm`; button hidden when no rows. Add one
+  Playwright test that clicks the button, reads the downloaded file and checks its contents
+  (BOM, `Student <code>` cells, per-question cells, CRLF).
+  - Verification: same gate as task 3.
 
-- [ ] **5** Run the full gate and document.
-  - Files: `docs/` (public behaviour note if the export lands in public docs), `README.md` if
-    the export button is user-visible.
-  - Verification: `npm run check` green end-to-end; no lockfile dependency additions; manual
-    spreadsheet-open result recorded honestly (no fabricated device/Excel claims beyond what was run).
+- [ ] **5** Full gate and docs: update `docs/api-contract.md` and
+  `packages/carrysync-domain/README.md` only (root `README.md` is being changed on another
+  branch — do not edit).
+  - Verification: `npm run check` green end-to-end; no lockfile dependency additions; both Playwright
+    download tests green; manual spreadsheet-open result recorded honestly (no fabricated
+    device/Excel claims beyond what was run).
+
+> Task status note (2026-12-03): tasks 1–2 implemented and verified
+> (`npx vitest run packages/carrysync-domain/tests/csv.test.ts` — 12/12 green incl. the 300-run
+> seeded property; `npm run lint` and `npm run typecheck` clean). The property found no
+> counterexample; two initial unit-test failures were wrong hand-written expectations
+> (`+y`/`@w`/`@cmd` are dangerous prefixes and are correctly neutralised), fixed in the tests,
+> not the code. No commit made.
