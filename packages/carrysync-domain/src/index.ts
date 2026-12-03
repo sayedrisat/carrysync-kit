@@ -9,3 +9,4 @@ export { previewImport } from './preview.js';
 export type { ImportPreview } from './preview.js';
 export { compareChronological, sortChronologically } from './shared.js';
 export type { Unsubscribe } from './shared.js';
+export { toCsv } from './csv.js';

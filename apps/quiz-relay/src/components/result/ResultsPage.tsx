@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { toCsv } from "@carrysync/domain";
 import type { QuizResults, TeacherQuizSummary } from "@carrysync/domain/quiz-relay";
 
-import { AssembledIcon, ScanLine } from "../../../../shared/icons";
+import { AssembledIcon, Download, ScanLine } from "../../../../shared/icons";
+import { downloadCsv, formatLocalDateTime, localDateStamp } from "../../../../shared/download";
 import { Loader } from "../../../../shared/motion";
 import { errorText } from "../../lib/errors";
+import { studentCode } from "../../lib/student-code";
 import type { QuizRelayService } from "../../services/carrysync";
 import QuestionAnalytics from "./QuestionAnalytics";
 import ResultsOverview from "./ResultsOverview";
@@ -72,6 +75,31 @@ export default function ResultsPage({
 
   const current = loaded?.quizId === selectedId ? loaded : null;
 
+  function downloadResultsCsv(results: QuizResults) {
+    // Counted submissions only: one row per student, in graded order.
+    const headers = [
+      "Student",
+      "Score",
+      "Total",
+      "Percent",
+      "Submitted at",
+      ...results.questions.map((_, index) => `Q${index + 1}`),
+    ];
+    const rows = results.counted.map((submission) => [
+      // "Student " keeps Excel from turning a bare code like 00123456 into a number.
+      `Student ${studentCode(submission.participantId)}`,
+      submission.score,
+      submission.total,
+      submission.percent,
+      formatLocalDateTime(new Date(submission.submittedAt)),
+      ...submission.answers.map((answer) => (answer.isCorrect ? "Correct" : "Wrong")),
+    ]);
+    downloadCsv(
+      `quiz-results-${results.quizId}-${localDateStamp()}.csv`,
+      toCsv(headers, rows),
+    );
+  }
+
   const scanButton = (
     <button
       type="button"
@@ -139,6 +167,17 @@ export default function ResultsPage({
       ) : (
         <>
           <ResultsOverview results={current.results} />
+
+          {current.results.counted.length > 0 && (
+            <button
+              type="button"
+              onClick={() => downloadResultsCsv(current.results)}
+              className="btn-quiet inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold sm:w-auto"
+            >
+              <Download size={18} />
+              Download CSV
+            </button>
+          )}
 
           {current.results.submissions.length === 0 ? (
             <p className="rounded-[22px] border border-[var(--border)] bg-[var(--surface)] px-6 py-8 text-center text-[15px] text-[var(--muted)]">
