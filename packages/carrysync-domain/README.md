@@ -1,6 +1,6 @@
 # @carrysync/domain
 
-FieldLedger and QuizRelay business logic on top of the unchanged `@carrysync/core` v1 protocol. Compiled ESM + declarations; usable from JavaScript/JSX or TypeScript. Private workspace package (not published). Implemented by Claude Code.
+FieldLedger and QuizRelay business logic on top of the unchanged `@carrysync/core` v1 protocol. Compiled ESM + declarations; usable from JavaScript/JSX or TypeScript. Private workspace package (not published). Implemented by Claude Code, except `toCsv` and its tests, which Kiro wrote from the [csv-export spec](../../.kiro/specs/csv-export/requirements.md).
 
 | Entry | Contents | Browser APIs |
 | --- | --- | --- |

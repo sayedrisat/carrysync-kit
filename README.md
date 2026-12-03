@@ -29,6 +29,8 @@ You need two phones, or one phone and a laptop with a camera. If a camera is not
 2. The student scans it, answers, and shows their own answer QR code.
 3. The teacher scans that code. The quiz is graded on the teacher's phone.
 
+Stock history and quiz results can also be downloaded as CSV files for a spreadsheet.
+
 Scan a FieldLedger code with QuizRelay, or the other way round, and the shared SDK rejects it.
 
 ![FieldLedger: stock overview, QR code for a movement, and the import review](docs/images/field-ledger.png)
@@ -56,7 +58,7 @@ Neither app has its own QR format, storage or merge code. They share four packag
 | `@carrysync/core` | [`src/index.ts`](packages/carrysync-core/src/index.ts) | Strict record schemas, the versioned QR envelope, duplicate-safe merging. No React, no database |
 | `@carrysync/indexeddb` | [`src/index.ts`](packages/carrysync-indexeddb/src/index.ts) | Atomic IndexedDB transactions, safe across browser tabs |
 | `@carrysync/camera` | [`src/index.ts`](packages/carrysync-camera/src/index.ts) | Camera lifecycle and a QR decoder that is bundled, so it works offline |
-| `@carrysync/domain` | [`src/index.ts`](packages/carrysync-domain/src/index.ts) | Inventory balances, quiz grading, splitting a selection into QR codes |
+| `@carrysync/domain` | [`src/index.ts`](packages/carrysync-domain/src/index.ts) | Inventory balances, quiz grading, splitting a selection into QR codes, CSV export |
 
 ### How a transfer works
 
@@ -69,18 +71,34 @@ Two devices that hold the same compatible records show the same balances, whatev
 
 ## How we used Kiro
 
-We worked on Kiro's free tier and spent its limited credits on one of the riskiest parts of the project: storing records safely on a phone.
+We worked on Kiro's free tier, so we spent its limited credits on two complete pieces of work.
 
-- **Spec.** Kiro wrote [requirements](.kiro/specs/persistent-offline-sync/requirements.md), [design](.kiro/specs/persistent-offline-sync/design.md) and [tasks](.kiro/specs/persistent-offline-sync/tasks.md) for persistent offline storage.
-- **Implementation from the spec.** Kiro then created the storage package, the database schema, the first version of the device identity, the test suite that every storage adapter must pass, and the first tests. Commit [`df2f798`](https://github.com/sayedrisat/carrysync-kit/commit/df2f7985608191a2c046c02685c63775f7842fae) preserves that work as Kiro left it, including its task metadata.
-- **What the spec changed.** It listed the failures to survive before the storage code existed: the same code imported twice, two tabs writing at once, storage running out in the middle of a write. Those became the acceptance tests.
+**1. Offline storage: the riskiest part.** Kiro wrote the [requirements](.kiro/specs/persistent-offline-sync/requirements.md), [design](.kiro/specs/persistent-offline-sync/design.md) and [tasks](.kiro/specs/persistent-offline-sync/tasks.md) for saving records on a phone without losing or double-counting any. It listed the failures to survive before the storage code existed: the same code imported twice, two tabs writing at once, storage running out in the middle of a write. Those became the acceptance tests.
 
-The credits ran out partway through the tasks. The rest of the project was finished by the team with other AI assistants, and we keep the record of who did what:
+Kiro then created the storage package, the database schema, the first version of the device identity, the test suite that every storage adapter must pass, and the first tests. Commit [`df2f798`](https://github.com/sayedrisat/carrysync-kit/commit/df2f7985608191a2c046c02685c63775f7842fae) preserves that work as Kiro left it. Our November credits ran out partway through the tasks, and the spec showed exactly what was left.
+
+**2. CSV export: one feature from spec to review.** Both apps can download their records for a spreadsheet. Kiro wrote the [spec](.kiro/specs/csv-export/requirements.md), the shared function, both buttons and all the tests. The commits keep each step:
+
+| Step | What happened |
+| --- | --- |
+| [`ff3cf47`](https://github.com/sayedrisat/carrysync-kit/commit/ff3cf47) | The spec as Kiro first wrote it |
+| [`cce9058`](https://github.com/sayedrisat/carrysync-kit/commit/cce9058) | Our review found five problems in the spec before any code existed, such as a student code like `00123456` turning into the number 123456 in Excel. Kiro corrected the spec, then wrote the property test and the code |
+| [`a224a72`](https://github.com/sayedrisat/carrysync-kit/commit/a224a72) | Our review found that 237 of the 300 generated test tables had no rows. Kiro rebuilt the generator, then added both buttons and their browser tests |
+| [`963bfbd`](https://github.com/sayedrisat/carrysync-kit/commit/963bfbd) | Documentation, and a read-only Kiro agent that reviewed the feature |
+
+**Kiro setup in this repository**
+
+- [Steering files](.kiro/steering) hold the product goals, scope, security rules, structure, conventions and testing standards.
+- The [offline-privacy-reviewer](.kiro/agents/offline-privacy-reviewer.md) agent can only read. It checks a change against five rules, such as "answer keys never leave the teacher's phone" and "no network calls". It found no violations in the CSV export.
+- A [hook](.kiro/hooks/verify-after-task.json) is set up to run lint, type checks and unit tests after a spec task is completed.
+
+The rest of the project was built by the team with other AI assistants. This is who did what:
 
 | Part | Built by |
 | --- | --- |
 | Day 1 SDK foundation, steering files, camera package, test harness | Sayed Risat with Codex |
 | Storage spec, storage package, schema, identity, contract tests | Sayed Risat with Kiro; completed with Codex |
+| CSV export: spec, code, tests, review agent | Sayed Risat with Kiro; reviewed with Claude Code |
 | Domain package, offline app builds and deployment, QuizRelay student and results flows, current visual design | Sayed Risat with Claude Code |
 | FieldLedger interface; QuizRelay dashboard, quiz builder and import | Saumya Chaudhary |
 
@@ -111,7 +129,7 @@ npm run check          # lint, types, unit and property tests, builds, package i
 npm run test:browser   # Playwright tests; needs Google Chrome
 ```
 
-There are 156 unit and property tests and 46 browser tests. The browser tests read the QR codes the apps really draw, feed them to a simulated camera, reload and reopen both apps with networking disabled, and run a full quiz between separate teacher and student browsers. CI runs all of it on every pull request, and the live site is tested again after each deployment.
+There are 168 unit and property tests and 48 browser tests. The browser tests read the QR codes the apps really draw, feed them to a simulated camera, reload and reopen both apps with networking disabled, and run a full quiz between separate teacher and student browsers. CI runs all of it on every pull request, and the live site is tested again after each deployment.
 
 ## Limits
 
