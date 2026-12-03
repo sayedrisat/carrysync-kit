@@ -117,6 +117,7 @@ export const AlertTriangle = icon("AlertTriangle");
 export const CloudOff = icon("CloudOff");
 export const LoaderCircle = icon("LoaderCircle");
 export const RefreshCw = icon("RefreshCw");
+export const Download = icon("Download");
 export const Search = icon("Search");
 export const SlidersHorizontal = icon("SlidersHorizontal");
 export const List = icon("List");

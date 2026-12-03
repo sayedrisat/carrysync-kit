@@ -52,8 +52,10 @@ Icon: a Download glyph added to `apps/shared/icon-art.ts` and `icons.tsx` in the
 
 - **QuizRelay** (Results page): rows from `results.counted` only — one row per student, matched
   students with an answer key. Columns: `Student, Score, Total, Percent, Submitted at, Q1..Qn`
-  (each question cell `Correct` or `Wrong`). Student cell: `"Student " + participantId` — a bare
-  `00123456` would be number-coerced by Excel.
+  (each question cell `Correct` or `Wrong`). Student cell: `"Student " + studentCode(participantId)` — a bare
+  `00123456` would be number-coerced by Excel. Reuse the existing helper
+  `apps/quiz-relay/src/lib/student-code.ts` (the same code students see and the teacher sees in
+  `SubmissionTable`), so the export matches the on-screen results.
 - **FieldLedger** (History page): the filtered movement list in display order, shared between the
   screen render and the export (one `filtered` value feeds both, so the button always matches what
   is on screen). Columns: `Product, Change, Balance after, Date, Source, Record ID`. Change is the

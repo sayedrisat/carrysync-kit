@@ -28,7 +28,7 @@
 - [ ] **4** QuizRelay: reuse `apps/shared/download.ts` and the Download icon; add a "Download CSV"
   button on the Results page exporting `results.counted` only, one row per student, columns
   `Student, Score, Total, Percent, Submitted at, Q1..Qn` (`Correct`/`Wrong`), student cell
-  `"Student " + participantId`, dates `YYYY-MM-DD HH:mm`; button hidden when no rows. Add one
+  `"Student " + studentCode(participantId)`, dates `YYYY-MM-DD HH:mm`; button hidden when no rows. Add one
   Playwright test that clicks the button, reads the downloaded file and checks its contents
   (BOM, `Student <code>` cells, per-question cells, CRLF).
   - Verification: same gate as task 3.
@@ -46,3 +46,10 @@
 > counterexample; two initial unit-test failures were wrong hand-written expectations
 > (`+y`/`@w`/`@cmd` are dangerous prefixes and are correctly neutralised), fixed in the tests,
 > not the code. No commit made.
+>
+> Review fix (same date): the original property generator drew row lengths independently and
+> filtered, so 237/300 runs had zero data rows and none more than 3. Rebuilt with
+> `fc.nat(3).map(w => w + 1).chain(...)` so the width (1–4) is chosen first and headers and
+> all rows (0–8) share it. Seed (20261203) and 300 runs unchanged. Re-run: 12/12 green, no
+> counterexample. Design.md and task 4 corrected to `"Student " + studentCode(participantId)`
+> (helper: `apps/quiz-relay/src/lib/student-code.ts`), matching requirement 5.

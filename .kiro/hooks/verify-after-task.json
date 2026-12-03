@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify after each spec task",
+      "trigger": "PostTaskExec",
+      "description": "After each spec task, run lint, typecheck and the full vitest suite",
+      "action": {
+        "type": "command",
+        "command": "npm run lint && npm run typecheck && npx vitest run",
+        "timeout": 300
+      }
+    }
+  ]
+}

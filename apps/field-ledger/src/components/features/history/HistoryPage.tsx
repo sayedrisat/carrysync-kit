@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { Search } from "../../../../../shared/icons";
+import { Download, Search } from "../../../../../shared/icons";
+import { downloadCsv, formatLocalDateTime, localDateStamp } from "../../../../../shared/download";
+import { toCsv } from "@carrysync/domain";
 import type { useInventory } from "../../../hooks/useInventory";
 import EmptyState from "../../ui/EmptyState";
 import MovementRow from "../../ui/MovementRow";
@@ -27,22 +29,44 @@ export default function HistoryPage({ history }: Props) {
   const [search, setSearch] = useState("");
   const [origin, setOrigin] = useState<OriginFilter>("all");
 
-  const days = useMemo(() => {
+  // One filtered list: the screen below and the CSV export both use it, so the
+  // downloaded file always matches what the user sees.
+  const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
+    return history.filter(
+      (movement) =>
+        movement.productLabel.toLowerCase().includes(query) &&
+        (origin === "all" || movement.origin === origin),
+    );
+  }, [history, search, origin]);
+
+  const days = useMemo(() => {
     const groups = new Map<string, Movement[]>();
 
-    for (const movement of history) {
-      if (!movement.productLabel.toLowerCase().includes(query)) continue;
-      if (origin !== "all" && movement.origin !== origin) continue;
-
+    for (const movement of filtered) {
       const day = dayLabel(new Date(movement.createdAt));
       groups.set(day, [...(groups.get(day) ?? []), movement]);
     }
 
     return [...groups];
-  }, [history, search, origin]);
+  }, [filtered]);
 
   const imported = history.filter((item) => item.origin === "imported").length;
+
+  function downloadHistoryCsv() {
+    const rows = filtered.map((movement) => [
+      movement.productLabel,
+      movement.delta,
+      movement.balanceAfter,
+      formatLocalDateTime(new Date(movement.createdAt)),
+      movement.origin === "imported" ? "By QR" : "This phone",
+      movement.eventId,
+    ]);
+    downloadCsv(
+      `fieldledger-history-${localDateStamp()}.csv`,
+      toCsv(["Product", "Change", "Balance after", "Date", "Source", "Record ID"], rows),
+    );
+  }
 
   return (
     <div className="stagger space-y-6">
@@ -74,6 +98,17 @@ export default function HistoryPage({ history }: Props) {
             { value: "imported", label: "By QR" },
           ]}
         />
+
+        {filtered.length > 0 && (
+          <button
+            type="button"
+            onClick={downloadHistoryCsv}
+            className="btn-quiet inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold sm:w-auto"
+          >
+            <Download size={18} />
+            Download CSV
+          </button>
+        )}
       </div>
 
       {days.length === 0 ? (

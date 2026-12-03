@@ -105,16 +105,15 @@ const numberArb = fc.oneof(
 const cellArb = fc.oneof(textArb, numberArb);
 
 describe('toCsv round trip (property, fixed seed, 300 runs)', () => {
-  const tableArb = fc
-    .tuple(
-      fc.array(textArb, { minLength: 1, maxLength: 4 }),
-      fc.array(fc.array(cellArb, { minLength: 1, maxLength: 4 }), { maxLength: 8 }),
-    )
-    .filter(([headers, rows]) => rows.every((row) => row.length === headers.length))
-    .map(([headers, rows]) => {
-      const width = headers.length;
-      return { headers, rows: rows.map((row) => row.slice(0, width)) };
-    });
+  const widthArb = fc.nat(3).map((w) => w + 1); // 1..4
+  const tableArb = widthArb.chain((width) =>
+    fc
+      .tuple(
+        fc.array(textArb, { minLength: width, maxLength: width }),
+        fc.array(fc.array(cellArb, { minLength: width, maxLength: width }), { minLength: 0, maxLength: 8 }),
+      )
+      .map(([headers, rows]) => ({ headers, rows })),
+  );
 
   it(
     'parsing the CSV returns the original cells, allowing for the neutralising prefix',
